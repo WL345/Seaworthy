@@ -1,0 +1,67 @@
+import discord
+
+TESTING_GUILD = 1323132334303612928
+DB_PATH = "storage/main.db"
+GUILDS_PATH = "storage/servers.json"
+PRC_API_LINK = "https://api.policeroleplay.community/v1/server"
+
+
+def unknown_error_message(e) -> discord.Embed:
+    """
+    Unknown error message 🤷
+    
+    :param `Error` e: The error that occured
+    
+    :return `discord.Embed`:
+    """
+    error_embed = discord.Embed(
+        title="How did we get here?",
+        description=f"An unknown error occurred: ```{e}```",
+        color=colors.ERROR_RED
+    )
+    error_embed.set_footer(text="If you believe this is a bug, or it continues unexpectedly occuring, please open a bug report within our Discord Server.")
+    return error_embed
+def known_error_message(msg: str) -> discord.Embed:
+    """
+    Returns a known error embed
+    
+    :param `str` msg: The known error message
+    
+    :return `discord.Embed`:
+    """
+    error_embed = discord.Embed(
+        title="An error occured",
+        description=msg,
+        color=colors.ERROR_RED
+    )
+    error_embed.set_footer(text="This is a **known** error, please do not report it.")
+    return error_embed
+def module_not_setup(mod: str) -> discord.Embed:
+    """
+    Automated embed generator for when a module hasn't been setup / saved with `/setup`
+    
+    :param `str` mod: The requested module that's not setup
+    
+    :return `discord.Embed`:
+    """
+    return discord.Embed(
+        title="Module Not Setup",
+        description=f"The `{mod}` module has not been setup yet, ask someone with __Manage Server__ permissions to set it up with </setup:1401248221438677052>!",
+        color=colors.ERROR_RED
+    )
+
+class Colors:
+    """ Any color you might need, saved for ease of access!"""
+    RED = discord.Color.from_str("#FF0000")
+    ERROR_RED = discord.Color.from_str("#8D0000")
+    ORANGE = discord.Color.from_str("#FFA500")
+    GREY = discord.Color.from_str("#3A3B3C")
+    GREEN = discord.Color.from_str("#07b431")
+    YELLOW = discord.Color.from_str("#dfda2b")
+    LIGHT_GREEN = discord.Color.from_str("#58f888")
+    LIGHT_BLUE = discord.Color.from_str("#4ba4e0")
+    BLUE = discord.Color.from_str("#081cb4")
+    SEAWORTHY_BLUE = discord.Color.from_str("#4c8ab1")
+    DULL_SEAWORTHY = discord.Color.from_str("#86aac1")
+
+colors = Colors()
