@@ -64,4 +64,10 @@ class Colors:
     SEAWORTHY_BLUE = discord.Color.from_str("#4c8ab1")
     DULL_SEAWORTHY = discord.Color.from_str("#86aac1")
 
+class Images:
+    SEAWORTHY_LOGO = "https://cdn.discordapp.com/icons/1323132334303612928/c84dee2f7c6ea92d306d56b32f057ea8.png?size=512"
+    SEAWORTHY_ICON = "https://cdn.discordapp.com/emojis/1403859788009574521"
+    SEAWORTHY_ANCHOR = "https://cdn.discordapp.com/emojis/1403859799094857879"
+    
 colors = Colors()
+images = Images()
