@@ -38,7 +38,7 @@ class ManagementCog(commands.Cog):
             else:
                 await self.bot.load_extension(f"{extension}")
 
-            await interaction.response.send_message(f"Cog \"{extension}\" loaded successfully.", ephemeral=True, delete_after=2)
+            await interaction.response.send_message(f"Cog \"{extension}\" loaded successfully.", ephemeral=True, delete_after=1)
             await self.bot.tree.sync()
         except commands.ExtensionAlreadyLoaded:
             await interaction.response.send_message(f"Cog \"{extension}\" is already loaded", ephemeral=True)
@@ -68,7 +68,7 @@ class ManagementCog(commands.Cog):
             else:
                 await self.bot.unload_extension(f"{extension}")
 
-            await interaction.response.send_message(f"Cog \"{extension}\" unloaded successfully.", ephemeral=True, delete_after=2)
+            await interaction.response.send_message(f"Cog \"{extension}\" unloaded successfully.", ephemeral=True, delete_after=1)
             await self.bot.tree.sync()
         except commands.ExtensionNotLoaded:
             await interaction.response.send_message(f"Cog \"{extension}\" is not loaded.", ephemeral=True)
@@ -94,7 +94,7 @@ class ManagementCog(commands.Cog):
             else:
                 await self.bot.reload_extension(f"{extension}")
             
-            await interaction.response.send_message(f"Cog \"{extension}\" reloaded successfully.", ephemeral=True, delete_after=2)
+            await interaction.response.send_message(f"Cog \"{extension}\" reloaded successfully.", ephemeral=True, delete_after=1)
         except commands.ExtensionNotLoaded:
             await interaction.response.send_message(f"Cog \"{extension}\" is not loaded.", ephemeral=True)
         except commands.ExtensionNotFound:
