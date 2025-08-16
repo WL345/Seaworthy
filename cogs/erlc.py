@@ -45,7 +45,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc"):
             userID = user["Player"][user["Player"].rfind(":") + 1:]   # Removing everything before ^^ 
             permissions = user["Permission"]
             callsign = user.get("callsign")
-            embed_description += f"\n{perm_to_emoji[permissions]} [**{username}**](https://www.roblox.com/users/{userID}/profile){f" (`{callsign}`)" if callsign else ""} • {team}"
+            embed_description += f"\n{perm_to_emoji[permissions]} [{username}](https://www.roblox.com/users/{userID}/profile){f" (`{callsign}`)" if callsign else ""} ({team})"
             
         embed = discord.Embed(
             title=f"{len(player_data)} {"Players" if len(player_data) != 1 else "Player"} Found In-Game",
