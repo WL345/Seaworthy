@@ -22,7 +22,7 @@ class ManagementCog(commands.Cog):
             if ext.startswith("cogs.") and current.lower() in ext.lower()
         ]
 
-    @discord.app_commands.guilds(discord.Object(id=config.TESTING_GUILD))
+    @discord.app_commands.guilds(discord.Object(id=config.SEAWORTHY_SERVER))
     @discord.app_commands.command(name="load")
     async def load(self, interaction: discord.Interaction, extension: str, cog: bool = True):
         """
@@ -47,7 +47,7 @@ class ManagementCog(commands.Cog):
         except Exception as e:
             await interaction.response.send_message(f"Error reloading \"{extension}\": ```{e}```", ephemeral=True)
 
-    @discord.app_commands.guilds(discord.Object(id=config.TESTING_GUILD))
+    @discord.app_commands.guilds(discord.Object(id=config.SEAWORTHY_SERVER))
     @discord.app_commands.command(name="unload")
     @discord.app_commands.autocomplete(extension=extension_autocomplete)
     async def unload(self, interaction: discord.Interaction, extension: str, cog: bool = True):
@@ -77,7 +77,7 @@ class ManagementCog(commands.Cog):
         except Exception as e:
             await interaction.response.send_message(f"Error reloading \"{extension}\": ```{e}```", ephemeral=True)
 
-    @discord.app_commands.guilds(discord.Object(id=config.TESTING_GUILD))
+    @discord.app_commands.guilds(discord.Object(id=config.SEAWORTHY_SERVER))
     @discord.app_commands.command(name="reload")
     @discord.app_commands.autocomplete(extension=extension_autocomplete)
     async def reload(self, interaction: discord.Interaction, extension: str, cog: bool = True):
@@ -105,4 +105,4 @@ class ManagementCog(commands.Cog):
 
 async def setup(bot):
     await bot.add_cog(ManagementCog(bot))
-    # await bot.tree.sync(guild=discord.Object(id=config.TESTING_GUILD))
+    # await bot.tree.sync(guild=discord.Object(id=config.SEAWORTHY_SERVER))

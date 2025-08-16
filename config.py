@@ -1,6 +1,6 @@
 import discord
 
-TESTING_GUILD = 1323132334303612928
+SEAWORTHY_SERVER = 1323132334303612928
 DB_PATH = "storage/main.db"
 GUILDS_PATH = "storage/servers.json"
 PRC_API_LINK = "https://api.policeroleplay.community/v1/server"

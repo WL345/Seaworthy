@@ -181,7 +181,7 @@ class TicketsGroup(commands.GroupCog, group_name="ticket"):
         self.bot = bot
 
     @discord.app_commands.command(name="setup")
-    @discord.app_commands.guilds(config.TESTING_GUILD)
+    @discord.app_commands.guilds(config.SEAWORTHY_SERVER)
     async def setup(self, interaction: discord.Interaction):
         embed = discord.Embed(
             description="Fancy stuff"
