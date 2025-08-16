@@ -51,9 +51,10 @@ def module_not_setup(mod: str) -> discord.Embed:
     )
 
 class Colors:
-    """ Any color you might need, saved for ease of access!"""
+    """Any color you might need, saved for ease of access!"""
     RED = discord.Color.from_str("#FF0000")
     ERROR_RED = discord.Color.from_str("#8D0000")
+    WARNING_ORANGE = discord.Color.from_str("#FF5F15")
     ORANGE = discord.Color.from_str("#FFA500")
     GREY = discord.Color.from_str("#3A3B3C")
     GREEN = discord.Color.from_str("#07b431")
