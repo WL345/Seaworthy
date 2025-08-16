@@ -139,7 +139,7 @@ class OpenTicketView(discord.ui.View):
         super().__init__(timeout=None)
         self.bot = bot
     
-    @discord.ui.button(label="General Support", emoji="🎫", custom_id="tickets-support")
+    @discord.ui.button(label="General Support", emoji="🛠️", custom_id="tickets-support")
     async def support_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         modal = ReasonModal("support")
         await interaction.response.send_modal(modal)
@@ -231,16 +231,29 @@ class TicketsGroup(commands.GroupCog, group_name="ticket"):
     @discord.app_commands.guilds(config.TESTING_GUILD)
     async def setup(self, interaction: discord.Interaction):
         embed = discord.Embed(
-            description="Fancy stuff"
+            title="<:Seaworthy_Icon:1404926598695878808> Seaworthy Support",
+            description="""
+> If at any time you need help with Seaworthy, open a ticket! Our staff are happy to help you with your issue, from setting up certain features to reporting bugs.
+# Subjects
+### 🛠️ General Support
+> If you have any general questions, server issues, help setting things up, reporting a member, open a general support ticket! When in doubt, use this.
+### 🪲 Bug Report
+> If you've found a bug or an error, use this! Please provide as many details as possible, so we can fix the issue as quickly as possible.
+# Guidelines
+> - Please refrain from pinging any staff within your ticket. You may only ping a staff member if your ticket has gone unanswered for 5+ hours.
+> - Do not open a ticket and only say "I have a question". It wastes everyone's time. Say as much as you can about why you opened a ticket, this way a staff member can get right into helping you.
+> - Do not create troll, empty, or fake tickets.
+-# Breaking any of these rules may result in moderation actions being taken.""",
+            color=config.colors.GREY
         )
-        view = OpenTicketView(bot=self.bot)
-        
         assert type(interaction.channel) is discord.TextChannel
+        view = OpenTicketView(bot=self.bot)
         await interaction.channel.send(embed=embed, view=view)
         
         await interaction.response.send_message("Success", ephemeral=True, delete_after=1)
 
 async def setup(bot: commands.Bot):
+    
     await bot.add_cog(TicketsGroup(bot))
     bot.add_view(OpenTicketView(bot))
     bot.add_view(TicketButtons(bot, None, "support"))
