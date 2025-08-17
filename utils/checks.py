@@ -1,8 +1,6 @@
-import aiosqlite
 import discord
-
+from storage.db_assistance import get_info_DB, load_guilds
 import config
-import storage.db_assistance
 
 def guild_check():
     """
@@ -14,7 +12,7 @@ def guild_check():
     :return True: If the guild ID is in servers.json / they've registered
     """
     def predicate(interaction):
-        ALLOWED_GUILDS = set(storage.db_assistance.load_guilds())
+        ALLOWED_GUILDS = set(load_guilds())
         if interaction.guild_id not in ALLOWED_GUILDS:
             raise GuildNotAllowed
         return True
@@ -63,7 +61,7 @@ async def erlc_check(interaction: discord.Interaction) -> bool:
         await interaction.response.send_message("This command must be used in a guild!", ephemeral=True)
         return False 
 
-    ALLOWED_GUILDS = set(storage.db_assistance.load_guilds())
+    ALLOWED_GUILDS = set(load_guilds())
     if interaction.guild_id not in ALLOWED_GUILDS:
         await guild_error_message(interaction)
         return False
@@ -71,21 +69,19 @@ async def erlc_check(interaction: discord.Interaction) -> bool:
     assert interaction.command
     if interaction.command.name == "info":  # Anyone can use the `/erlc info` command
         return True
-    async with aiosqlite.connect(config.DB_PATH) as db:
-        db.row_factory = aiosqlite.Row
-        async with db.execute("SELECT staff_role FROM erlc_settings WHERE guild_id = ?", (interaction.guild.id,)) as cursor:
-            row = await cursor.fetchone()
 
-            if not row:
-                await interaction.response.send_message(embed=config.module_not_setup("ER:LC"), ephemeral=True)
-                return False
+    row = await get_info_DB(interaction.guild.id, "erlc_settings")
+    if not row:
+        await interaction.response.send_message(embed=config.module_not_setup("ER:LC"), ephemeral=True)
+        return False
 
-            member = interaction.guild.get_member(interaction.user.id)
-            if not member:
-                await interaction.response.send_message(embed=config.unknown_error_message("Not a member"), ephemeral=True)
-                return False
+    member = interaction.guild.get_member(interaction.user.id)
+    if not member:
+        await interaction.response.send_message(embed=config.unknown_error_message("Not a member"), ephemeral=True)
+        return False
 
-            if not any(r.id == row["staff_role"] for r in member.roles):
-                await interaction.response.send_message("You don't have the required role to use this command!", ephemeral=True)
-                return False
-            return True
+    if not any(r.id == row.get("staff_role") for r in member.roles):
+        await interaction.response.send_message("You don't have the required role to use this command!", ephemeral=True)
+        return False
+
+    return True

@@ -1,8 +1,8 @@
 import aiohttp
 import time
 import config
-import aiosqlite
 from cachetools import TTLCache
+from storage.db_assistance import get_info_DB
 
 api_cache = TTLCache(maxsize=500, ttl=10) # 500 items & expires after 5s
 
@@ -60,13 +60,9 @@ async def get_api_key(guild_id: int) -> str:
     :return `str`: Either the API key or an error (starting with "error - ")
     """
 
-    async with aiosqlite.connect(config.DB_PATH) as db:
-            async with db.execute("SELECT api_key FROM erlc_settings WHERE guild_id = ?", (guild_id,)) as cursor:
-                row = await cursor.fetchone()
-
-                if not row:
-                    return "error - No guild found - get_api_key"
-                if not row[0]:
-                    return "error - No API Key found - get_api_key"
-
-                return row[0]
+    row = await get_info_DB(guild_id, "erlc_settings")
+    if not row:
+        return "error - No guild found - get_api_key"
+    if not row.get("api_key"):
+        return "error - No API Key found - get_api_key"
+    return row["api_key"]
