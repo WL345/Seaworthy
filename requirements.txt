@@ -1,0 +1,5 @@
+discord
+dotenv
+roblox
+asyncpg
+cachetools

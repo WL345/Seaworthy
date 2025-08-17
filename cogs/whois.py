@@ -38,6 +38,7 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
     @app_commands.describe(user="The Discord user to lookup (must be in the server).", id="The Discord user ID to lookup")
     async def discord(self, interaction: Interaction, user: discord.Member = None, id: str = None): # type: ignore
         """`/whois` subcommand, getting a discord user via ID or user mention (in server)"""
+        
         if user and id:  # Both ID and user provided
             await interaction.response.send_message("You must provide a user ID *or* a user mention, not both!", ephemeral=True)
             return

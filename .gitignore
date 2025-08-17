@@ -2,4 +2,4 @@
 *.env
 # Storage
 *.db
-servers.json
+*.json
