@@ -76,6 +76,7 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
         for flag in userFlags:
             userFlags[userFlags.index(flag)] = flag.replace("Discord Certified Moderator", "Moderator Programs Alumni")
 
+        badges = "\n".join(userFlags) if userFlags else "> *None Found*"
 
         images = f"[Avatar]({user.avatar.url if user.avatar else "https://archive.org/download/discordprofilepictures/discordyellow.png"})"  # initalize "Images/Overlay Affects"
         if user.banner:
@@ -101,8 +102,10 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
             roles.reverse() # Top roles first
             if roles:  # if they dont have any roles make the color seaworthy blue
                 embed_color = member.color
+                roles = " ".join(roles)
             else:
                 embed_color = config.colors.SEAWORTHY_BLUE
+                roles = "> *None Found*"
 
             if member.guild_avatar:
                 images += f"\n[Display Avatar]({member.guild_avatar.url})"
@@ -110,6 +113,38 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
                 images += f"\n[Display Banner]({member.guild_banner.url})"
             if member.avatar_decoration:
                 images += f"\n[Avatar Decoration]({member.avatar_decoration.url})"
+
+            activities = []
+            for activity in member.activities:
+                if isinstance(activity, discord.Game):
+                    activities.append(f"🎮 Playing **{activity.name}**")
+                elif isinstance(activity, discord.Streaming):
+                    activities.append(f"📺 Streaming **{activity.name}** on {activity.platform} ({activity.url})")
+                elif isinstance(activity, discord.Spotify):
+                    activities.append(
+                        f"🎵 Listening to **{activity.title}** by {', '.join(activity.artists)} "
+                        f"[on Spotify]({'https://open.spotify.com/track/' + activity.track_id})"
+                    )
+                elif isinstance(activity, discord.CustomActivity):
+                    if activity.name:
+                        text = f"💬 {activity.name}"
+                        if activity.emoji:
+                            text = f"{activity.emoji} {text}"
+                        activities.append(text)
+                elif isinstance(activity, discord.Activity):
+                    if activity.type == discord.ActivityType.watching:
+                        activities.append(f"👀 Watching **{activity.name}**")
+                    elif activity.type == discord.ActivityType.listening:
+                        activities.append(f"🎧 Listening to **{activity.name}**")
+                    elif activity.type == discord.ActivityType.playing:
+                        activities.append(f"🎮 Playing **{activity.name}**")
+                    else:
+                        activities.append(f"➡️ {activity.type.name.title()} **{activity.name}**")
+                else:
+                    activities.append(f"➡️ {str(activity)}")
+
+            activities_text = "\n".join(activities) if activities else "> *None Found*"
+            
 
             embed = discord.Embed(
                 title=f"Discord User Lookup - @{member.name}",
@@ -121,16 +156,20 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
 **Mention:** {member.mention} (`{member.mention}`)
 **Joined Discord:** <t:{int(member.created_at.timestamp())}:F> (<t:{int(member.created_at.timestamp())}:R>)
 **Joined Server:** {f"<t:{int(member.joined_at.timestamp())}:F> (<t:{int(member.joined_at.timestamp())}:R>)" if member.joined_at else "Unknown"}
-{f"Premium Since {int(member.premium_since.timestamp())}" if member.premium_since else ""}
+{f"Booster Since <t:{int(member.premium_since.timestamp())}:F> (<t:{int(member.premium_since.timestamp())}:R>)" if member.premium_since else ""}
 ### Profile Information
 
+**Activities** -
+{activities_text}
+
 **Badges** -
-{"\n".join(userFlags) or "> *None Found*"}
+{badges}
 
 **Images/Overlay Affects** -
 {images}
+
 ### Roles ({len(roles)}) -
-{" ".join(roles) or "> *None Found*"}
+{roles}
 ### Permissions -
 {", ".join(name.replace("_", " ").title() for name, value in member.guild_permissions if value) or "> *None Found*"}
 """,
@@ -157,7 +196,7 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
 ### Profile Information
 
 **Badges** -
-{"\n".join(userFlags) or "> *None Found*"}
+{badges}
 
 **Images/Overlay Affects** -
 {images}
