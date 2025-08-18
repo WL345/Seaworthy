@@ -29,7 +29,7 @@ badge_to_emoji = {
     "active_developer": "<:ActiveDeveloper:1400494806312026133>"
 }
 
-class WhoisCog(commands.GroupCog, group_name="whois"):
+class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is command grouping (get information about Discord & Roblox users)"):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 

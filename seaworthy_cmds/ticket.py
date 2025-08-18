@@ -225,7 +225,7 @@ class OpenTicketView(discord.ui.View):
 
 
 @discord.app_commands.guilds(discord.Object(id=config.SEAWORTHY_SERVER))
-class TicketsGroup(commands.GroupCog, group_name="ticket"):
+class TicketsGroup(commands.GroupCog, group_name="ticket", group_description="Tickets group for Seaworthy Server (only)"):
     def __init__(self, bot):
         self.bot = bot
 

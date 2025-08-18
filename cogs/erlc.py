@@ -13,7 +13,7 @@ perm_to_emoji = {
     "Server Owner": "<:Owner:1403840974429622292>"
 }
 
-class erlcGroup(commands.GroupCog, group_name="erlc"):
+class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command group for ER:LC functions"):
     
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Runs for every  `/erlc` command run"""
