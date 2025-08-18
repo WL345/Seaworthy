@@ -36,7 +36,7 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
     @app_commands.command(name="discord", description="Lookup a Discord user")
     @checks.guild_check()
     @app_commands.describe(user="The Discord user to lookup (must be in the server).", id="The Discord user ID to lookup")
-    async def discord(self, interaction: Interaction, user: discord.Member = None, id: str = None): # type: ignore
+    async def discord(self, interaction: Interaction, user: discord.User = None, id: str = None): # type: ignore
         """`/whois` subcommand, getting a discord user via ID or user mention (in server)"""
         
         if user and id:  # Both ID and user provided
@@ -51,10 +51,13 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
                 await interaction.response.send_message("Invalid user ID format.", ephemeral=True)
                 return
             try: 
-                user: discord.User = await self.bot.fetch_user(user_id)
+                user = await self.bot.fetch_user(user_id)
             except discord.NotFound:
                 await interaction.response.send_message(f"I wasn't able to find a user with the ID `{user_id}`.", ephemeral=True)
                 return
+        else: # user was provided
+            user = await self.bot.fetch_user(user.id)
+        
         
         userFlags = [badge_to_emoji[flag.name] + " " + flag.name.replace("_", " ").title()  #   Adding spaces, capitilizing, & adding emojis
                      for flag in user.public_flags.all()]
@@ -95,6 +98,7 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
                 if role.name == "@everyone":
                     continue
                 roles.append(role.mention)
+            roles.reverse() # Top roles first
             if roles:  # if they dont have any roles make the color seaworthy blue
                 embed_color = member.color
             else:
