@@ -65,4 +65,4 @@ async def get_api_key(guild_id: int) -> str:
         return "error - No guild found - get_api_key"
     if not row.get("api_key"):
         return "error - No API Key found - get_api_key"
-    return row["api_key"]
+    return row["erlc_api"]

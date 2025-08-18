@@ -61,7 +61,7 @@ async def update_data(embed: discord.Embed, guild_id: int, interaction: discord.
             view.staff_role = staff_role
             view.admin_role = admin_role
             view.co_role = co_role
-            view.api_key = api_data["api_key"]
+            view.api_key = api_data["erlc_api"]
             view.server_name = server_name
 
             if not new_embed.description:
