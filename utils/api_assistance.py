@@ -63,6 +63,6 @@ async def get_api_key(guild_id: int) -> str:
     row = await get_info_DB(guild_id, "api_keys")
     if not row:
         return "error - No guild found - get_api_key"
-    if not row.get("api_key"):
+    if not row.get("erlc_api"):
         return "error - No API Key found - get_api_key"
     return row["erlc_api"]

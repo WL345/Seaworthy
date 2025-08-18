@@ -14,24 +14,6 @@ async def init_pool():
     if _pool is None:
         _pool = await asyncpg.create_pool(DATABASE_URL)
     return _pool
-async def setup_db():
-    pool = await init_pool()
-    async with pool.acquire() as con:
-        await con.execute("""
-        CREATE TABLE IF NOT EXISTS general_settings (
-            guild_id BIGINT PRIMARY KEY
-        );
-        """)
-
-        await con.execute("""
-        CREATE TABLE IF NOT EXISTS erlc_settings (
-            guild_id BIGINT PRIMARY KEY,
-            api_key TEXT,
-            staff_role BIGINT,
-            admin_role BIGINT,
-            co_role BIGINT
-        );
-        """)
 
 def load_guilds():
     """

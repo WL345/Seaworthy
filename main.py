@@ -41,12 +41,8 @@ async def on_ready():
 
 async def load_extensions():
     await bot.load_extension("utils.update_server_count")
-
-    for fn in os.listdir("./cogs"):
-        if fn.endswith(".py"):
-            if fn.startswith("__"):
-                continue
-            await bot.load_extension(f"cogs.{fn[:-3]}")
+    await bot.load_extension("cogs.__init__")
+    await bot.load_extension("seaworthy_cmds.__init__")
 
 
 bot.run(str(TOKEN))
