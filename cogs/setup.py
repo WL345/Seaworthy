@@ -49,18 +49,19 @@ async def update_data(embed: discord.Embed, guild_id: int, interaction: discord.
     new_embed = embed
     if embed.title == "ER:LC Integration":
         view = page_to__["erlc"][1]
-        data = await db_assistance.get_info_DB(guild_id, "erlc_settings")
-        if data:
+        erlc_data = await db_assistance.get_info_DB(guild_id, "erlc_settings")
+        api_data = await db_assistance.get_info_DB(guild_id, "api_keys")
+        if erlc_data and api_data:
             assert interaction.guild
-            staff_role = interaction.guild.get_role(data["staff_role"])
-            admin_role = interaction.guild.get_role(data["admin_role"])
-            co_role = interaction.guild.get_role(data["co_role"])
-            server_name = data["server_name"]
+            staff_role = interaction.guild.get_role(erlc_data["staff_role"])
+            admin_role = interaction.guild.get_role(erlc_data["admin_role"])
+            co_role = interaction.guild.get_role(erlc_data["co_role"])
+            server_name = erlc_data["server_name"]
 
             view.staff_role = staff_role
             view.admin_role = admin_role
             view.co_role = co_role
-            view.api_key = data["api_key"]
+            view.api_key = api_data["api_key"]
             view.server_name = server_name
 
             if not new_embed.description:
@@ -113,6 +114,8 @@ class ERLCConfiguration(discord.ui.View):
         value = select.values[0]
 
         if value == "staff_roles":
+            await interaction1.response.edit_message() # De-select the option in the menu
+
             class StaffRolesView(discord.ui.View):
                 """View for selecting staff roles"""
                 def __init__(self, parent: "ERLCConfiguration"):
@@ -161,7 +164,7 @@ class ERLCConfiguration(discord.ui.View):
                     await interaction.response.defer()
                     return
     
-            await interaction1.response.send_message(view=StaffRolesView(self), ephemeral=True)
+            await interaction1.followup.send(view=StaffRolesView(self), ephemeral=True)
         
         elif value == "api_key":
             class APIKeyModal(discord.ui.Modal, title="PRC API Private Server Key"):
@@ -174,10 +177,11 @@ class ERLCConfiguration(discord.ui.View):
 
                 async def on_submit(self, interaction: discord.Interaction):
                     await interaction.response.defer(ephemeral=True, thinking=True)
+
                     data = await get_data("", str(self.api_key_value))
                     
                     if isinstance(data, str):
-                       if data == "Invalid API Key":
+                       if data == "Invalid API Key...?":
                             return await interaction.followup.send("I wasn't able to find a server with that API key. It might be banned, expired, or simply invalid!")
                        return await interaction.followup.send(data)
                     elif isinstance(data, discord.Embed):
@@ -207,6 +211,7 @@ class ERLCConfiguration(discord.ui.View):
             await interaction1.response.send_modal(APIKeyModal(self))
 
         elif value == "unlink":
+            await interaction1.response.edit_message() # De-select the option in the menu
             class UnlinkConfirmation(discord.ui.View):
                 """Unlinking a guild from Seaworthy, removing it from the database"""
                 def __init__(self, parent: "ERLCConfiguration"):
@@ -231,26 +236,30 @@ class ERLCConfiguration(discord.ui.View):
             assert interaction1.guild
             info = await db_assistance.get_info_DB(interaction1.guild.id, "erlc_settings")
             if not info:
-                return await interaction1.response.send_message("I didn't find anything in my database... It seems like your Discord an In-Game server aren't currently linked!", ephemeral=True)
+                return await interaction1.followup.send("I didn't find anything in my database... It seems like your Discord an In-Game server aren't currently linked!", ephemeral=True)
 
             view = UnlinkConfirmation(self)
-            await interaction1.response.send_message("Are you sure you want to unlink the in-game server with your Discord server?", view=view, ephemeral=True)
+            await interaction1.followup.send("Are you sure you want to unlink the in-game server with your Discord server?", view=view, ephemeral=True)
     
         elif value == "save":
+            await interaction1.response.edit_message() # De-select the option in the menu
             if self.staff_role and self.admin_role and self.co_role and self.api_key:
                 assert interaction1.guild
-                save_data = {
-                    "guild_id": interaction1.guild.id,
-                    "api_key": self.api_key,
-                    "staff_role": self.staff_role.id, # type: ignore
-                    "admin_role": self.admin_role.id, # type: ignore
-                    "co_role": self.co_role.id, # type: ignore
+                erlc_save_data = {
+                    "staff_role": self.staff_role.id,
+                    "admin_role": self.admin_role.id,
+                    "co_role": self.co_role.id,
                     "server_name": self.server_name
                 }
-                await db_assistance.update_guild_DB(interaction1.guild.id, "erlc_settings", save_data)
-                await interaction1.response.send_message("Successfully saved!", ephemeral=True)
+                api_save_data = {
+                    "erlc_api": str(self.api_key)
+                }
+                await db_assistance.update_guild_DB(interaction1.guild.id, "erlc_settings", erlc_save_data)
+                await db_assistance.update_guild_DB(interaction1.guild.id, "api_keys", api_save_data)
+                
+                await interaction1.followup.send("Successfully saved!", ephemeral=True)
             else:
-                return await interaction1.response.send_message("You haven't filled out all the required fields to save!", ephemeral=True)
+                return await interaction1.followup.send("You haven't filled out all the required fields to save!", ephemeral=True)
 
 class RegisterGuild(discord.ui.View):
     """Only shows when a guild has not been registered in servers.json, making sure they register within our systems"""

@@ -223,12 +223,13 @@ class OpenTicketView(discord.ui.View):
         await channel.set_permissions(member, view_channel=True, send_messages=True)
         await channel.send(interaction.user.mention, delete_after=1)
 
+
+@discord.app_commands.guilds(discord.Object(id=config.SEAWORTHY_SERVER))
 class TicketsGroup(commands.GroupCog, group_name="ticket"):
     def __init__(self, bot):
         self.bot = bot
 
     @discord.app_commands.command(name="setup")
-    @discord.app_commands.guilds(config.SEAWORTHY_SERVER)
     async def setup(self, interaction: discord.Interaction):
         embed = discord.Embed(
             title="<:Seaworthy_Icon:1404926598695878808> Seaworthy Support",
@@ -253,8 +254,8 @@ class TicketsGroup(commands.GroupCog, group_name="ticket"):
         await interaction.response.send_message("Success", ephemeral=True, delete_after=1)
 
 async def setup(bot: commands.Bot):
-    
     await bot.add_cog(TicketsGroup(bot))
     bot.add_view(OpenTicketView(bot))
     bot.add_view(TicketButtons(bot, None, "support"))
     bot.add_view(TicketButtons(bot, None, "bug"))
+    # await bot.tree.sync(guild=discord.Object(id=config.SEAWORTHY_SERVER))

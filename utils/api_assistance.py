@@ -60,7 +60,7 @@ async def get_api_key(guild_id: int) -> str:
     :return `str`: Either the API key or an error (starting with "error - ")
     """
 
-    row = await get_info_DB(guild_id, "erlc_settings")
+    row = await get_info_DB(guild_id, "api_keys")
     if not row:
         return "error - No guild found - get_api_key"
     if not row.get("api_key"):
