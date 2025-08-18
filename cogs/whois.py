@@ -100,7 +100,8 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
                     continue
                 roles.append(role.mention)
             roles.reverse() # Top roles first
-            if roles:  # if they dont have any roles make the color seaworthy blue
+            role_count = len(roles)
+            if roles:
                 embed_color = member.color
                 roles = " ".join(roles)
             else:
@@ -115,6 +116,7 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
                 images += f"\n[Avatar Decoration]({member.avatar_decoration.url})"
 
             activities = []
+            thought = ""
             for activity in member.activities:
                 if isinstance(activity, discord.Game):
                     activities.append(f"🎮 Playing **{activity.name}**")
@@ -127,10 +129,9 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
                     )
                 elif isinstance(activity, discord.CustomActivity):
                     if activity.name:
-                        text = f"💬 {activity.name}"
+                        thought = f"  •  \"{activity.name}\""
                         if activity.emoji:
-                            text = f"{activity.emoji} {text}"
-                        activities.append(text)
+                            thought = f"  •  {activity.emoji} \"{activity.name}\""
                 elif isinstance(activity, discord.Activity):
                     if activity.type == discord.ActivityType.watching:
                         activities.append(f"👀 Watching **{activity.name}**")
@@ -168,14 +169,14 @@ class WhoisCog(commands.GroupCog, group_name="whois"):
 **Images/Overlay Affects** -
 {images}
 
-### Roles ({len(roles)}) -
+### Roles ({role_count}) -
 {roles}
 ### Permissions -
 {", ".join(name.replace("_", " ").title() for name, value in member.guild_permissions if value) or "> *None Found*"}
 """,
                 color=embed_color
             )
-            embed.set_footer(text=f"{member.status}")
+            embed.set_footer(text=f"{member.status}{thought}")
             embed.timestamp = datetime.datetime.now()
             embed.set_thumbnail(url=member.avatar.url if member.avatar else "https://archive.org/download/discordprofilepictures/discordyellow.png")  # if for some reason they don't have a pfp, this is the default one
             embed.set_image(url=banner)
