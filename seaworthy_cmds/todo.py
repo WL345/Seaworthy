@@ -94,49 +94,14 @@ async def create_button_callback(interaction1: discord.Interaction):
                 type_tag = forum.get_tag(type_to_tag[self.type])
                 prio_tag = forum.get_tag(type_to_tag[self.prio])
                 todo_tag = forum.get_tag(type_to_tag["todo"])
-
-                mark_done = ui.Button(label="Mark as Complete", style=discord.ButtonStyle.green, custom_id="todo:button:mark_complete")
-                async def mark_done_callback(interaction: discord.Interaction):
-                    await interaction.response.defer()
-                    
-                    assert interaction.guild and interaction.channel
-                    thread = interaction.guild.get_thread(interaction.channel.id)
-                    assert isinstance(thread, discord.Thread)
-
-                    og_tags = thread.applied_tags
-
-                    done_tag = forum.get_tag(type_to_tag["done"])
-                    assert done_tag
-                    await thread.add_tags(done_tag)
-
-                    for tag in og_tags:
-                        await thread.remove_tags(tag)
-                    og_tags = ", ".join([tag.name for tag in og_tags])
-                    
-                    done_tag = forum.get_tag(type_to_tag["done"])
-                    assert done_tag
-                    await thread.add_tags(done_tag)
-                    
-                    await thread.send(f"This task has been marked as **complete** by {interaction.user.mention}. You can always delete this message and revert the tags if you feel it needs to be revisited. \
-                                      \n-# Applied tags: {og_tags}")
-                        
-                mark_done.callback = mark_done_callback
-
-                view = ui.LayoutView()
-                if self.desc:
-                    view.add_item(ui.TextDisplay(f"```{self.desc}```"))
-                view.add_item(
-                    ui.Section(
-                        f"Created by {interaction.user.mention}.",
-                        accessory=mark_done
-                    )
-                )
-
+                
                 assert type_tag and prio_tag and todo_tag
-                await forum.create_thread(name=self.name, view=view, applied_tags=[todo_tag, type_tag, prio_tag])
+
+                view = MarkDoneView(self.desc, interaction.user.mention)
+                thread = await forum.create_thread(name=self.name, view=view, applied_tags=[todo_tag, type_tag, prio_tag])
                 
                 response = await interaction1.original_response()
-                await response.edit(view=ui.LayoutView().add_item(ui.TextDisplay("Successfully created a task.")))
+                await response.edit(view=ui.LayoutView().add_item(ui.TextDisplay(f"Successfully created a task - https://discord.com/channels/{interaction.guild.id}/{thread.thread.id}")))
                 
             select_type.callback = select_type_callback
             select_prio.callback = select_prio_callback
@@ -202,7 +167,49 @@ class MainView(ui.LayoutView):
         container.add_item(button_section)
 
         self.add_item(container)
+class MarkDoneView(ui.LayoutView):
+    def __init__(self, desc: str | None = None, created_by: str = ""):
+        super().__init__(timeout=None)
 
+        self.mark_done = ui.Button(label="Mark as Complete", style=discord.ButtonStyle.green, custom_id="todo:button:mark_complete")
+        self.mark_done.callback = self.mark_done_callback
+
+        container = ui.Container()
+        if desc:
+            container.add_item(ui.TextDisplay(f"```{desc}```"))
+        container.add_item(
+            ui.Section(
+                f"Created by {created_by}.",
+                accessory=self.mark_done,
+            )
+        )
+        self.add_item(container)
+
+    async def mark_done_callback(self, interaction: discord.Interaction):
+        await interaction.response.defer()
+        
+        assert interaction.guild and interaction.channel
+        thread = interaction.guild.get_thread(interaction.channel.id)
+        forum = interaction.guild.get_channel(1404929940713111582)
+        assert isinstance(forum, discord.ForumChannel) and isinstance(thread, discord.Thread)
+
+        og_tags = thread.applied_tags
+
+        done_tag = forum.get_tag(type_to_tag["done"])
+        assert done_tag
+        await thread.add_tags(done_tag)
+
+        for tag in og_tags:
+            await thread.remove_tags(tag)
+        og_tags = ", ".join([tag.name for tag in og_tags])
+        
+        done_tag = forum.get_tag(type_to_tag["done"])
+        assert done_tag
+        await thread.add_tags(done_tag)
+        await thread.edit(locked=True)
+        await thread.send(f"This task has been marked as **complete** by {interaction.user.mention}. You can always unlock the thread and revert the tags if you feel it needs to be revisited. \
+                            \n-# Previously Applied Tags: {og_tags}")
+    
 @discord.app_commands.guilds(discord.Object(id=config.SEAWORTHY_SERVER))
 class ToDoGroup(commands.GroupCog, group_name="todo", group_description="To-Do command group for Seaworthy Devs"):
     @discord.app_commands.command(name="setup")
@@ -212,14 +219,20 @@ class ToDoGroup(commands.GroupCog, group_name="todo", group_description="To-Do c
         assert isinstance(forum, discord.ForumChannel)
         done_tag = forum.get_tag(type_to_tag["done"])
         assert done_tag
-        thread = await forum.create_thread(name="To-Do Information", view=MainView(), applied_tags=[done_tag])
-        await interaction.response.send_message(f"Successfully created the to-do information post! Make sure to pin it - https://discord.com/channels/{interaction.guild.id}/{thread.thread.id}", ephemeral=True)
+        view = MainView()
+        thread = await forum.create_thread(name="To-Do Information", view=view, applied_tags=[done_tag])
+        try:
+            await thread.thread.edit(pinned=True)
+        except Exception:
+            return await interaction.response.send_message(f"Successfully created the to-do information post - https://discord.com/channels/{interaction.guild.id}/{thread.thread.id}! I wasn't able to pin it, due to a post already being pinned.", ephemeral=True)
+        await interaction.response.send_message(f"Successfully created the to-do information post - https://discord.com/channels/{interaction.guild.id}/{thread.thread.id}!", ephemeral=True)
 
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(ToDoGroup())
     
     bot.add_view(MainView())
+    bot.add_view(MarkDoneView())
     
     await bot.tree.sync(guild=discord.Object(id=config.SEAWORTHY_SERVER))
     
