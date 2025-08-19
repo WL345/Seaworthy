@@ -16,7 +16,7 @@ class StatusCog(commands.Cog):
         try:
             while True:
                 await self.bot.change_presence(activity=discord.Activity(name=f"over {len(self.bot.guilds)} servers", type=discord.ActivityType.watching), status=discord.Status.idle)
-                await asyncio.sleep(3600)
+                await asyncio.sleep(1800)
         except asyncio.CancelledError:
             pass
 
