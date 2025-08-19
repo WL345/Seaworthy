@@ -206,8 +206,14 @@ class MainView(ui.LayoutView):
 @discord.app_commands.guilds(discord.Object(id=config.SEAWORTHY_SERVER))
 class ToDoGroup(commands.GroupCog, group_name="todo", group_description="To-Do command group for Seaworthy Devs"):
     @discord.app_commands.command(name="setup")
-    async def setup(self, interaction: discord.Interaction):    
-        await interaction.response.send_message(view=MainView())
+    async def setup(self, interaction: discord.Interaction):
+        assert interaction.guild
+        forum = interaction.guild.get_channel(1404929940713111582)
+        assert type(forum) is discord.ForumChannel
+        done_tag = forum.get_tag(type_to_tag["done"])
+        assert done_tag
+        thread = await forum.create_thread(name="To-Do Information", view=MainView(), applied_tags=[done_tag])
+        await interaction.response.send_message(f"Successfully created the to-do information post! Make sure to pin it - https://discord.com/channels/{interaction.guild.id}/{thread.thread.id}", ephemeral=True)
 
 
 async def setup(bot: commands.Bot):
