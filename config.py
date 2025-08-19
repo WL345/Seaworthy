@@ -68,6 +68,7 @@ class Images:
     SEAWORTHY_LOGO = "https://cdn.discordapp.com/icons/1323132334303612928/c84dee2f7c6ea92d306d56b32f057ea8.png?size=512"
     SEAWORTHY_ICON = "https://cdn.discordapp.com/emojis/1403859788009574521"
     SEAWORTHY_ANCHOR = "https://cdn.discordapp.com/emojis/1403859799094857879"
+    SEAWORTHY_BANNER = "https://cdn.discordapp.com/attachments/1404929592489279488/1406744457998761984/Seaworthybanner_2.0.png?ex=68a43d1e&is=68a2eb9e&hm=eaa87c907a0e998c9652ffe5959587c11e257fa8133b938ef2fe3d3ff3c6fe82&"
     
 colors = Colors()
 images = Images()
