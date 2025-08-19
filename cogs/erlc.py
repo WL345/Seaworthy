@@ -36,7 +36,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         elif isinstance(player_data, str):
             await interaction.response.send_message(player_data, ephemeral=True)
 
-        assert type(player_data) is list
+        assert isinstance(player_data, list)
 
         embed_description = ""
         for user in player_data:
@@ -79,7 +79,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         elif isinstance(queue_info, str):
             await interaction.response.send_message(queue_info, ephemeral=True)        
 
-        assert type(server_info) is dict
+        assert isinstance(server_info, dict)
         owner_id = server_info["OwnerId"]
         owner_user = await roblox.Client().get_user(owner_id)
         join_key = server_info["JoinKey"]

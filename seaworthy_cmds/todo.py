@@ -89,7 +89,7 @@ async def create_button_callback(interaction1: discord.Interaction):
 
                 assert interaction.guild
                 forum = interaction.guild.get_channel(1404929940713111582)
-                assert type(forum) is discord.ForumChannel
+                assert isinstance(forum, discord.ForumChannel)
 
                 type_tag = forum.get_tag(type_to_tag[self.type])
                 prio_tag = forum.get_tag(type_to_tag[self.prio])
@@ -101,7 +101,7 @@ async def create_button_callback(interaction1: discord.Interaction):
                     
                     assert interaction.guild and interaction.channel
                     thread = interaction.guild.get_thread(interaction.channel.id)
-                    assert type(thread) is discord.Thread
+                    assert isinstance(thread, discord.Thread)
 
                     og_tags = thread.applied_tags
 
@@ -209,7 +209,7 @@ class ToDoGroup(commands.GroupCog, group_name="todo", group_description="To-Do c
     async def setup(self, interaction: discord.Interaction):
         assert interaction.guild
         forum = interaction.guild.get_channel(1404929940713111582)
-        assert type(forum) is discord.ForumChannel
+        assert isinstance(forum, discord.ForumChannel)
         done_tag = forum.get_tag(type_to_tag["done"])
         assert done_tag
         thread = await forum.create_thread(name="To-Do Information", view=MainView(), applied_tags=[done_tag])

@@ -245,7 +245,7 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
         else:
             user = await client.get_user_by_username("wl345", expand=True)  # to stop the pesky "possibly unbound" errors 
         
-        if type(user) is not roblox.client.User:
+        if not isinstance(user, roblox.client.User):
             await interaction.followup.send(embed=config.unknown_error_message("type(user) not roblox.client.User"))
             return
 

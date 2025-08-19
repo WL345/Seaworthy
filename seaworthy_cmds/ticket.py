@@ -93,8 +93,7 @@ class TicketButtons(discord.ui.View):
 
                 messages = []
 
-                assert interaction.channel
-                assert type(interaction.channel) is discord.TextChannel
+                assert isinstance(interaction.channel, discord.TextChannel)
                 async for msg in interaction.channel.history(limit=None, oldest_first=True):
                     messages.append({
                         "author": str(msg.author),
@@ -118,7 +117,7 @@ class TicketButtons(discord.ui.View):
                 )
 
                 transcripts_channel = self.bot.get_channel(1406068964739649597)
-                assert type(transcripts_channel) is discord.TextChannel
+                assert isinstance(transcripts_channel, discord.TextChannel)
                 await transcripts_channel.send(embed=log_embed, file=discord.File(file_data, f"{interaction.channel.name}.txt"))
                 await interaction.channel.delete()
 
@@ -151,7 +150,7 @@ class OpenTicketView(discord.ui.View):
 
         assert interaction.guild
         category = interaction.guild.get_channel(1405663620603314316)
-        assert type(category) is discord.CategoryChannel
+        assert isinstance(category, discord.CategoryChannel)
         channel = await category.create_text_channel(f"support-{interaction.user.name[:5]}")
         
         everyone_role = interaction.guild.get_role(1323132334303612928)
@@ -194,7 +193,7 @@ class OpenTicketView(discord.ui.View):
   
         assert interaction.guild
         category = interaction.guild.get_channel(1405664880446537769)
-        assert type(category) is discord.CategoryChannel
+        assert isinstance(category, discord.CategoryChannel)
         channel = await category.create_text_channel(f"bug-{interaction.user.name[:5]}")
         
         everyone_role = interaction.guild.get_role(1323132334303612928)
@@ -247,7 +246,7 @@ class TicketsGroup(commands.GroupCog, group_name="ticket", group_description="Ti
 -# Breaking any of these rules may result in moderation actions being taken.""",
             color=config.colors.GREY
         )
-        assert type(interaction.channel) is discord.TextChannel
+        assert isinstance(interaction.channel, discord.TextChannel)
         view = OpenTicketView(bot=self.bot)
         await interaction.channel.send(embed=embed, view=view)
         
