@@ -73,8 +73,8 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
             userFlags.append("\n<:SeaworthyIcon:1403859788009574521> Seaworthy Developer")
         if user.id == self.bot.owner_id:
             userFlags.append(":wink: Seaworthy CEO")
-        for flag in userFlags:
-            userFlags[userFlags.index(flag)] = flag.replace("Discord Certified Moderator", "Moderator Programs Alumni")
+        for index, flag in enumerate(userFlags):
+            userFlags[index] = flag.replace("Discord Certified Moderator", "Moderator Programs Alumni")
 
         badges = "\n".join(userFlags) if userFlags else "> *None Found*"
 
