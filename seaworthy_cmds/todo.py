@@ -176,7 +176,8 @@ class MarkDoneView(ui.LayoutView):
 
         container = ui.Container()
         if desc:
-            container.add_item(ui.TextDisplay(f"```{desc}```"))
+            container.add_item(ui.TextDisplay(f"{desc}"))
+            container.add_item(ui.Separator(spacing=discord.SeparatorSpacing.small))
         container.add_item(
             ui.Section(
                 f"Created by {created_by}.",
