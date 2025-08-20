@@ -1,8 +1,8 @@
 import discord
 from discord import ui
-from discord.ext import commands # TODO: format imports after completion
-import config
+from discord.ext import commands
 
+import config
 
 type_to_tag = {
     "todo": 1404930073735467089,
