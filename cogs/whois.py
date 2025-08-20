@@ -2,7 +2,7 @@ import datetime
 
 import discord
 import roblox
-from discord import Interaction, app_commands
+from discord import Interaction, app_commands, ui
 from discord.ext import commands
 
 import config
@@ -212,7 +212,7 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
         
     @app_commands.command(name="roblox", description="Lookup a Roblox User")
     @checks.guild_check()
-    @app_commands.checks.cooldown(1, 15)
+    @app_commands.checks.cooldown(1, 10)
     @app_commands.describe(username="The Roblox username to lookup", id="The Roblox ID to lookup")
     async def roblox(self, interaction: Interaction, username: str = None, id: str = None): # type: ignore
         """`/whois` subcommand, getting a roblox user via ID or username"""
@@ -249,25 +249,27 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
             await interaction.followup.send(embed=config.unknown_error_message("type(user) not roblox.client.User"))
             return
 
-        embed = discord.Embed(
-            title=f"Roblox User Lookup - {user.name}",
-            description=f"""
+        container = ui.Container(accent_color=config.colors.SEAWORTHY_BLUE)
+
+        info = f"""
+## Roblox User Lookup - {user.name}
 **Username:** [{user.name}](https://www.roblox.com/users/{user.id}/profile)
 **Display Name:** {user.display_name}
 **ID:** `{user.id}`
 **Description:** {user.description or "*None Found*"}
 **Account Created:** <t:{int(user.created.timestamp())}:F> (<t:{int(user.created.timestamp())}:R>)
-**Banned On Roblox:** {user.is_banned}
-""",
-            color=config.colors.SEAWORTHY_BLUE
-        )
+**Banned On Roblox:** {user.is_banned}"""
+
         ThumbnailProvider = roblox.thumbnails.ThumbnailProvider(shared=client._shared)
         thumbnails: list[roblox.thumbnails.Thumbnail] = await ThumbnailProvider.get_user_avatar_thumbnails(users=[user.id], type=roblox.thumbnails.AvatarThumbnailType.headshot, size="420x420")
-        embed.timestamp = datetime.datetime.now()
-        if thumbnails:
-            embed.set_thumbnail(url=thumbnails[0].image_url)
+        if thumbnails[0].image_url:
+            container.add_item(ui.Section(info, accessory=discord.ui.Thumbnail(thumbnails[0].image_url)))
+        else:
+            container.add_item(ui.TextDisplay(info))
 
-        await interaction.followup.send(embed=embed)
+
+        await interaction.followup.send(view=ui.LayoutView().add_item(container))
+
 
     @roblox.error
     @discord.error
