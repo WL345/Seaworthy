@@ -30,10 +30,10 @@ def known_error_message(msg: str) -> discord.Embed:
     """
     error_embed = discord.Embed(
         title="An error occured",
-        description=msg,
+        description=f"`{msg}`",
         color=colors.ERROR_RED
     )
-    error_embed.set_footer(text="This is a **known** error, please do not report it.")
+    error_embed.set_footer(text="This is a *known* error, please do not report it.")
     return error_embed
 def module_not_setup(mod: str) -> discord.Embed:
     """
