@@ -1,5 +1,6 @@
 import discord
 import roblox
+import time
 from discord.ext import commands
 
 import config
@@ -102,8 +103,9 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
 
         await interaction.response.send_message(embed=embed)
 
-    @discord.app_commands.command(name="cmdlogs", description="...")
-    async def command_logs(self, interaction: discord.Interaction):
+    @discord.app_commands.command(name="cmdlogs", description="Get the past 15 commands used in-game!")
+    @discord.app_commands.describe(user="Search for commands that a certain user used.", past="How many commands we should show. ⚠️There is a character limit within embeds.⚠️")
+    async def command_logs(self, interaction: discord.Interaction, user: str | None = None, past: int = 15):
         """`/erlc` subcommand for getting most recent commands in-game"""
 
         assert interaction.guild
@@ -119,15 +121,29 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
             await interaction.response.send_message(logs, ephemeral=True)
 
         assert type(logs) is list
+        
+        if past > len(logs):  # to avoid "list index out of range" 
+            past = len(logs)
+        
         description = ""
-        for i in range(30):
+        total_amt = 0
+        for i in range(past):
             username = logs[i]["Player"][:logs[i]["Player"].rfind(":")]
-            userID = logs[i]["Player"][logs[i]["Player"].rfind(":") + 1:]
-            command = logs[i]["Command"]
-            timestamp = logs[i]["Timestamp"]
-            
-            description += f"- [{username}](https://www.roblox.com/users/{userID}/profile) used the command `{command}` - <t:{timestamp}:R> (<t:{timestamp}:T>)"
-            
+            if (user and user == username) or not user:  
+                timestamp = logs[i]["Timestamp"]
+                if timestamp < (int(time.time()) - 86400):
+                    break  # if commands are older than a day, stop
+                
+                
+                userID = logs[i]["Player"][logs[i]["Player"].rfind(":") + 1:]
+                command = logs[i]["Command"]
+                
+                description += f"> - [{username}](https://www.roblox.com/users/{userID}/profile) used the command `{command}` - <t:{timestamp}:R> (<t:{timestamp}:T>)\n"
+                total_amt += 1
+        
+        if len(description) > 4000:
+            return await interaction.response.send_message(embed=config.known_error_message("Embed character limit reached"), ephemeral=True)
+        
         embed = discord.Embed(
             title="In-Game Command Logs",
             description=description,
@@ -135,6 +151,14 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         )
         embed.set_author(name=interaction.guild.name, icon_url=interaction.guild.icon.url if interaction.guild.icon else None)
 
+        if not user:
+            user = "everyone"
+        footer = f"Showing the past {total_amt} commands used by {user}."
+        
+        embed.set_footer(text=footer)
+
+        await interaction.response.send_message(embed=embed, ephemeral=(total_amt > 20))
+            
         
     @players.error
     @info.error
@@ -143,6 +167,6 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         if isinstance(error, discord.app_commands.CheckFailure):
             pass
         else:
-            await interaction.response.send_message(embed=config.unknown_error_message(f"erlc subcommand\n{error}"))
+            await interaction.response.send_message(embed=config.unknown_error_message(f"erlc subcommand\n{error}"), ephemeral=True)
 async def setup(bot):
     await bot.add_cog(erlcGroup())
