@@ -59,7 +59,6 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         
         await interaction.response.send_message(view=ui.LayoutView().add_item(container))
         
-    
     @discord.app_commands.command(name="info", description="Get general information about the in-game server")
     async def info(self, interaction: discord.Interaction):
         """`/erlc` subcommand for fetching general server information"""
@@ -94,6 +93,8 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
             user = await client.get_user(userID)
             co_owners.append(f"[{user.name}](https://www.roblox.com/users/{userID}/profile)")
 
+        button = ui.Button(label="Join Server", emoji="<:Link:1403858484935786538>", url=f"https://policeroleplay.community/join/{join_key}")
+
         container = ui.Container(accent_color=config.colors.SEAWORTHY_BLUE)
         container.add_item(ui.TextDisplay(f"### {server_info["Name"]} Server Information"))
         container.add_item(ui.Separator())
@@ -106,7 +107,11 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
 """)
             )
 
-        await interaction.response.send_message(view=ui.LayoutView().add_item(container))
+        layout = ui.LayoutView()
+        layout.add_item(container)
+        layout.add_item(ui.ActionRow(button))
+
+        await interaction.response.send_message(view=layout)
 
     @discord.app_commands.command(name="cmdlogs", description="Get the past 15 commands used in-game!")
     @discord.app_commands.describe(user="Search for commands that a certain user used.", past="How many commands we should show. ⚠️There is a character limit within embeds.⚠️")
