@@ -2,9 +2,9 @@ import discord
 import roblox
 import time
 from discord.ext import commands
+from discord import ui
 
 import config
-from storage import db_assistance
 from utils import api_assistance, checks
 
 perm_to_emoji = {
@@ -31,7 +31,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
             await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
             return
         
-        player_data = await api_assistance.get_data("players", api_key)
+        player_data = await api_assistance.get_erlc_data("players", api_key)
         if isinstance(player_data, discord.Embed):
             await interaction.response.send_message(embed=player_data, ephemeral=True)
         elif isinstance(player_data, str):
@@ -39,26 +39,27 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
 
         assert isinstance(player_data, list)
 
-        embed_description = ""
+        description = ""
         for user in player_data:
             team = user["Team"]
             username = user["Player"][:user["Player"].rfind(":")] # Removing everything after : (username:userID)
             userID = user["Player"][user["Player"].rfind(":") + 1:]   # Removing everything before ^^ 
             permissions = user["Permission"]
             callsign = user.get("callsign")
-            embed_description += f"\n{perm_to_emoji[permissions]} [{username}](https://www.roblox.com/users/{userID}/profile){f" (`{callsign}`)" if callsign else ""} ({team})"
+            description += f"\n{perm_to_emoji[permissions]} [{username}](https://www.roblox.com/users/{userID}/profile){f" (`{callsign}`)" if callsign else ""} ({team})"
+        container = ui.Container(accent_color=config.colors.SEAWORTHY_BLUE)
             
-        embed = discord.Embed(
-            title=f"{len(player_data)} {"Players" if len(player_data) != 1 else "Player"} Found In-Game",
-            description=embed_description,
-            color=config.colors.SEAWORTHY_BLUE
-        )
-
-        db_data = await db_assistance.get_info_DB(interaction.guild.id, "erlc_settings")
-        if db_data:
-            embed.set_author(name=db_data["server_name"], icon_url=interaction.guild.icon.url if interaction.guild.icon else None)
+        if not description:
+            container.add_item(ui.TextDisplay("There are currently no players in-game."))
+            return await interaction.response.send_message(view=ui.LayoutView().add_item(container))
         
-        await interaction.response.send_message(embed=embed)
+        container.add_item(ui.TextDisplay(f"### {len(player_data)} {"Players" if len(player_data) != 1 else "Player"} Found In-Game"))
+        container.add_item(ui.Separator())
+        
+        container.add_item(ui.TextDisplay(description))
+        
+        await interaction.response.send_message(view=ui.LayoutView().add_item(container))
+        
     
     @discord.app_commands.command(name="info", description="Get general information about the in-game server")
     async def info(self, interaction: discord.Interaction):
@@ -69,12 +70,12 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
             await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
             return        
     
-        server_info = await api_assistance.get_data("", api_key)
+        server_info = await api_assistance.get_erlc_data("", api_key)
         if isinstance(server_info, discord.Embed):
             await interaction.response.send_message(embed=server_info, ephemeral=True)
         elif isinstance(server_info, str):
             await interaction.response.send_message(server_info, ephemeral=True)
-        queue_info = await api_assistance.get_data("queue", api_key)
+        queue_info = await api_assistance.get_erlc_data("queue", api_key)
         if isinstance(queue_info, discord.Embed):
             await interaction.response.send_message(embed=queue_info, ephemeral=True)
         elif isinstance(queue_info, str):
@@ -114,7 +115,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
             await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
             return  
 
-        logs = await api_assistance.get_data("commandlogs", api_key)
+        logs = await api_assistance.get_erlc_data("commandlogs", api_key)
         if isinstance(logs, discord.Embed):
             await interaction.response.send_message(embed=logs, ephemeral=True)
         elif isinstance(logs, str):
@@ -133,7 +134,6 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
                 timestamp = logs[i]["Timestamp"]
                 if timestamp < (int(time.time()) - 86400):
                     break  # if commands are older than a day, stop
-                
                 
                 userID = logs[i]["Player"][logs[i]["Player"].rfind(":") + 1:]
                 command = logs[i]["Command"]
