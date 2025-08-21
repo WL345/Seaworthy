@@ -194,19 +194,15 @@ class MarkDoneView(ui.LayoutView):
         forum = interaction.guild.get_channel(1404929940713111582)
         assert isinstance(forum, discord.ForumChannel) and isinstance(thread, discord.Thread)
 
-        og_tags = thread.applied_tags
+        og_tags = ", ".join([tag.name for tag in thread.applied_tags])
 
-        done_tag = forum.get_tag(type_to_tag["done"])
-        assert done_tag
-        await thread.add_tags(done_tag)
-
-        for tag in og_tags:
+        for tag in thread.applied_tags:
             await thread.remove_tags(tag)
-        og_tags = ", ".join([tag.name for tag in og_tags])
         
         done_tag = forum.get_tag(type_to_tag["done"])
         assert done_tag
         await thread.add_tags(done_tag)
+
         await thread.edit(locked=True)
         await thread.send(f"This task has been marked as **complete** by {interaction.user.mention}. You can always unlock the thread and revert the tags if you feel it needs to be revisited. \
                             \n-# Previously Applied Tags: {og_tags}")
