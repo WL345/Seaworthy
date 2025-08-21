@@ -25,16 +25,17 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
     @discord.app_commands.command(name="players", description="Get a list of all the players currently in-game!")
     async def players(self, interaction: discord.Interaction):
         """`/erlc` subcommand for fetching all players in game"""
+        await interaction.response.defer(ephemeral=True)
         assert interaction.guild
         api_key: str = await api_assistance.get_api_key(interaction.guild.id)
         if api_key.startswith("error"):
-            return await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
+            return await interaction.followup.send(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
         
         player_data = await api_assistance.get_erlc_data("players", api_key)
         if isinstance(player_data, discord.Embed):
-            return await interaction.response.send_message(embed=player_data, ephemeral=True)
+            return await interaction.followup.send(embed=player_data, ephemeral=True)
         elif isinstance(player_data, str):
-            return await interaction.response.send_message(player_data, ephemeral=True)
+            return await interaction.followup.send(player_data, ephemeral=True)
 
         assert isinstance(player_data, list)
 
@@ -50,34 +51,35 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
             
         if not description:
             container.add_item(ui.TextDisplay("There are currently no players in-game."))
-            return await interaction.response.send_message(view=ui.LayoutView().add_item(container))
+            return await interaction.followup.send(view=ui.LayoutView().add_item(container))
         
         container.add_item(ui.TextDisplay(f"### {len(player_data)} {"Players" if len(player_data) != 1 else "Player"} Found In-Game"))
         container.add_item(ui.Separator())
         
         container.add_item(ui.TextDisplay(description))
         
-        await interaction.response.send_message(view=ui.LayoutView().add_item(container))
+        await interaction.followup.send(view=ui.LayoutView().add_item(container))
         
     
     @discord.app_commands.command(name="info", description="Get general information about the in-game server")
     async def info(self, interaction: discord.Interaction):
         """`/erlc` subcommand for fetching general server information"""
+        await interaction.response.defer(ephemeral=True)
         assert interaction.guild
         api_key: str = await api_assistance.get_api_key(interaction.guild.id)
         if api_key.startswith("error"):
-            return await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))      
+            return await interaction.followup.send(embed=config.unknown_error_message(api_key.removeprefix("error - ")))      
     
         server_info = await api_assistance.get_erlc_data("", api_key)
         if isinstance(server_info, discord.Embed):
-            return await interaction.response.send_message(embed=server_info, ephemeral=True)
+            return await interaction.followup.send(embed=server_info, ephemeral=True)
         elif isinstance(server_info, str):
-            return await interaction.response.send_message(server_info, ephemeral=True)
+            return await interaction.followup.send(server_info, ephemeral=True)
         queue_info = await api_assistance.get_erlc_data("queue", api_key)
         if isinstance(queue_info, discord.Embed):
-            return await interaction.response.send_message(embed=queue_info, ephemeral=True)
+            return await interaction.followup.send(embed=queue_info, ephemeral=True)
         elif isinstance(queue_info, str):
-            return await interaction.response.send_message(queue_info, ephemeral=True)        
+            return await interaction.followup.send(queue_info, ephemeral=True)        
 
         assert isinstance(server_info, dict)
         owner_id = server_info["OwnerId"]
@@ -106,24 +108,25 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
 """)
             )
 
-        await interaction.response.send_message(view=ui.LayoutView().add_item(container))
+        await interaction.followup.send(view=ui.LayoutView().add_item(container))
 
     @discord.app_commands.command(name="cmdlogs", description="Get the past 15 commands used in-game!")
     @discord.app_commands.describe(user="Search for commands that a certain user used.", past="How many commands we should show. ⚠️There is a character limit within embeds.⚠️")
     async def command_logs(self, interaction: discord.Interaction, user: str | None = None, past: int = 15):
         """`/erlc` subcommand for getting most recent commands in-game"""
 
+        await interaction.response.defer(ephemeral=True)
         assert interaction.guild
         api_key = await api_assistance.get_api_key(interaction.guild.id)
         if api_key.startswith("error"):
-            await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
+            await interaction.followup.send(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
             return  
 
         logs = await api_assistance.get_erlc_data("commandlogs", api_key)
         if isinstance(logs, discord.Embed):
-            await interaction.response.send_message(embed=logs, ephemeral=True)
+            await interaction.followup.send(embed=logs, ephemeral=True)
         elif isinstance(logs, str):
-            await interaction.response.send_message(logs, ephemeral=True)
+            await interaction.followup.send(logs, ephemeral=True)
 
         assert type(logs) is list
         
@@ -146,7 +149,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
                 total_amt += 1
         
         if len(description) > 4000:
-            return await interaction.response.send_message(embed=config.known_error_message("Embed character limit reached"), ephemeral=True)
+            return await interaction.followup.send(embed=config.known_error_message("Embed character limit reached"), ephemeral=True)
         
         embed = discord.Embed(
             title="In-Game Command Logs",
@@ -161,7 +164,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         
         embed.set_footer(text=footer)
 
-        await interaction.response.send_message(embed=embed, ephemeral=(total_amt > 20))
+        await interaction.followup.send(embed=embed, ephemeral=(total_amt > 20))
             
         
     @players.error
@@ -171,6 +174,6 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         if isinstance(error, discord.app_commands.CheckFailure):
             pass
         else:
-            await interaction.response.send_message(embed=config.unknown_error_message(f"erlc subcommand\n{error}"), ephemeral=True)
+            await interaction.followup.send(embed=config.unknown_error_message(f"erlc subcommand\n{error}"), ephemeral=True)
 async def setup(bot):
     await bot.add_cog(erlcGroup())
