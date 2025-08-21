@@ -6,7 +6,7 @@ from discord.ext import commands
 
 import config
 from storage import db_assistance
-from utils.api_assistance import get_data
+from utils.api_assistance import get_erlc_data
 
 main_embed = discord.Embed(
     title="Seaworthy Setup",
@@ -178,7 +178,7 @@ class ERLCConfiguration(discord.ui.View):
                 async def on_submit(self, interaction: discord.Interaction):
                     await interaction.response.defer(ephemeral=True, thinking=True)
 
-                    data = await get_data("", str(self.api_key_value))
+                    data = await get_erlc_data("", str(self.api_key_value))
                     
                     if isinstance(data, str):
                        if data == "Invalid API Key...?":

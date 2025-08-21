@@ -7,7 +7,7 @@ from storage.db_assistance import get_info_DB
 api_cache = TTLCache(maxsize=500, ttl=10) # 500 items & expires after 5s
 
 
-async def get_data(endpoint: str, api_key: str):
+async def get_erlc_data(endpoint: str, api_key: str):
     """Get API data, either from cache or directly from the PRC API.
 
     :param `str` endpoint: The API endpoint to access
@@ -49,7 +49,7 @@ async def get_data(endpoint: str, api_key: str):
                     f"Internal error getting API data\nStatus {resp.status} - {resp.reason}"
                 )
 
-    return config.unknown_error_message("Status not found (get_data)")
+    return config.unknown_error_message("Status not found (get_erlc_data)")
 
 async def get_api_key(guild_id: int) -> str:
     """
