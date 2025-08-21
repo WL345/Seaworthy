@@ -28,14 +28,13 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         assert interaction.guild
         api_key: str = await api_assistance.get_api_key(interaction.guild.id)
         if api_key.startswith("error"):
-            await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
-            return
+            return await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
         
         player_data = await api_assistance.get_erlc_data("players", api_key)
         if isinstance(player_data, discord.Embed):
-            await interaction.response.send_message(embed=player_data, ephemeral=True)
+            return await interaction.response.send_message(embed=player_data, ephemeral=True)
         elif isinstance(player_data, str):
-            await interaction.response.send_message(player_data, ephemeral=True)
+            return await interaction.response.send_message(player_data, ephemeral=True)
 
         assert isinstance(player_data, list)
 
@@ -67,42 +66,47 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         assert interaction.guild
         api_key: str = await api_assistance.get_api_key(interaction.guild.id)
         if api_key.startswith("error"):
-            await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
-            return        
+            return await interaction.response.send_message(embed=config.unknown_error_message(api_key.removeprefix("error - ")))      
     
         server_info = await api_assistance.get_erlc_data("", api_key)
         if isinstance(server_info, discord.Embed):
-            await interaction.response.send_message(embed=server_info, ephemeral=True)
+            return await interaction.response.send_message(embed=server_info, ephemeral=True)
         elif isinstance(server_info, str):
-            await interaction.response.send_message(server_info, ephemeral=True)
+            return await interaction.response.send_message(server_info, ephemeral=True)
         queue_info = await api_assistance.get_erlc_data("queue", api_key)
         if isinstance(queue_info, discord.Embed):
-            await interaction.response.send_message(embed=queue_info, ephemeral=True)
+            return await interaction.response.send_message(embed=queue_info, ephemeral=True)
         elif isinstance(queue_info, str):
-            await interaction.response.send_message(queue_info, ephemeral=True)        
+            return await interaction.response.send_message(queue_info, ephemeral=True)        
 
         assert isinstance(server_info, dict)
         owner_id = server_info["OwnerId"]
-        owner_user = await roblox.Client().get_user(owner_id)
+        client = roblox.Client()
+        owner_user = await client.get_user(owner_id)
         join_key = server_info["JoinKey"]
         if server_info["TeamBalance"]:
             team_balance = "Team Balance is **enabled**"
         else:
             team_balance = "Team Balance is **disabled**"
 
-        embed = discord.Embed(
-            title="In-Game Server Information",
-            description=f"""
-                > - Owned by [{owner_user.name}](https://www.roblox.com/users/{owner_id}/profile)
-                > - {server_info["CurrentPlayers"]}/{server_info["MaxPlayers"]} Players ({len(queue_info)} in queue)
-                > - Current server name is [**{server_info["Name"]}**](https://policeroleplay.community/join/{join_key}), with join code `{join_key}`.
-                > - {team_balance}
-                """,
-            color=config.colors.SEAWORTHY_BLUE
-        )
-        embed.set_author(name=interaction.guild.name, icon_url=interaction.guild.icon.url if interaction.guild.icon else "https://cdn.discordapp.com/emojis/1403859788009574521.webp")
+        co_owners = []
+        for userID in server_info["CoOwnerIds"]:
+            user = await client.get_user(userID)
+            co_owners.append(f"[{user.name}](https://www.roblox.com/users/{userID}/profile)")
 
-        await interaction.response.send_message(embed=embed)
+        container = ui.Container(accent_color=config.colors.SEAWORTHY_BLUE)
+        container.add_item(ui.TextDisplay(f"### {server_info["Name"]} Server Information"))
+        container.add_item(ui.Separator())
+        container.add_item(
+            ui.TextDisplay(f"""
+> - Named [**{server_info["Name"]}**](https://policeroleplay.community/join/{join_key}), with join code `{join_key}`.
+> - Owned by [{owner_user.name}](https://www.roblox.com/users/{owner_id}/profile){f" (Co-Owners - {", ".join(co_owners)})" if co_owners else ""}
+> - {server_info["CurrentPlayers"]}/{server_info["MaxPlayers"]} Players ({len(queue_info)} in queue)
+> - {team_balance}
+""")
+            )
+
+        await interaction.response.send_message(view=ui.LayoutView().add_item(container))
 
     @discord.app_commands.command(name="cmdlogs", description="Get the past 15 commands used in-game!")
     @discord.app_commands.describe(user="Search for commands that a certain user used.", past="How many commands we should show. ⚠️There is a character limit within embeds.⚠️")
