@@ -2,10 +2,6 @@ from discord import Guild
 from discord.ext import commands
 from storage.db_assistance import remove_guild, remove_guild_DB
 
-async def load_extensions(bot): 
-    await bot.load_extension("utils.update_server_count")
-    await bot.load_extension("cogs.__init__")
-    await bot.load_extension("seaworthy_cmds.__init__")
 
 class EventHandler(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -13,8 +9,6 @@ class EventHandler(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self):
-        await load_extensions(self.bot)
-     
         print(f"Logged in as {self.bot.user}")
         try:
             synced = await self.bot.tree.sync()

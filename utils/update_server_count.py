@@ -14,6 +14,7 @@ class StatusCog(commands.Cog):
 
     async def _status_loop(self):
         try:
+            await self.bot.wait_until_ready()
             while True:
                 await self.bot.change_presence(activity=discord.Activity(name=f"over {len(self.bot.guilds)} servers", type=discord.ActivityType.watching), status=discord.Status.idle)
                 await asyncio.sleep(1800)
@@ -26,4 +27,3 @@ async def setup(bot: commands.Bot):
 
     if not cog._task or cog._task.done():
         cog._task = asyncio.create_task(cog._status_loop())
-

@@ -124,4 +124,4 @@ class ManagementCog(commands.Cog):
 
 async def setup(bot):
     await bot.add_cog(ManagementCog(bot))
-    await bot.tree.sync(guild=discord.Object(id=config.SEAWORTHY_SERVER))
+    # await bot.tree.sync(guild=discord.Object(id=config.SEAWORTHY_SERVER))

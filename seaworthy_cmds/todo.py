@@ -231,5 +231,4 @@ async def setup(bot: commands.Bot):
     bot.add_view(MainView())
     bot.add_view(MarkDoneView())
     
-    await bot.tree.sync(guild=discord.Object(id=config.SEAWORTHY_SERVER))
-    
+    # await bot.tree.sync(guild=discord.Object(id=config.SEAWORTHY_SERVER))
