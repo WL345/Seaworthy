@@ -11,7 +11,7 @@ from clients.prc_api import PRCClient
 from clients.server_assistance import Servers
 
 load_dotenv()
-TOKEN = os.getenv("DEV_TOKEN")
+TOKEN = os.getenv("MAIN_TOKEN")
 
 intents = discord.Intents()
 intents.guilds = True
