@@ -5,9 +5,9 @@ GUILDS_PATH = "storage/servers.json"
 PRC_API_LINK = "https://api.policeroleplay.community/v1/server"
 
 
-def unknown_error_message(e) -> discord.Embed:
+def unknown_error_message(e: str) -> discord.Embed:
     """
-    Unknown error message 🤷
+    Returns an "unknown error" embed
     
     :param `Error` e: The error that occured
     
@@ -22,7 +22,7 @@ def unknown_error_message(e) -> discord.Embed:
     return error_embed
 def known_error_message(msg: str) -> discord.Embed:
     """
-    Returns a known error embed
+    Returns a "known error" embed
     
     :param `str` msg: The known error message
     
