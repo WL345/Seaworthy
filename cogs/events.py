@@ -1,10 +1,10 @@
 from discord import Guild
 from discord.ext import commands
-from storage.db_assistance import remove_guild, remove_guild_DB
+from main import Bot
 
 
 class EventHandler(commands.Cog):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: Bot):
         self.bot = bot
 
     @commands.Cog.listener()
@@ -21,10 +21,10 @@ class EventHandler(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_remove(self, guild: Guild):
-        remove_guild(guild.id)
-        await remove_guild_DB(guild.id, "api_keys")
-        await remove_guild_DB(guild.id, "erlc_settings")
+        self.bot.servers.remove(guild.id)
+        await self.bot.db.remove_guild_settings(guild.id, "api_keys")
+        await self.bot.db.remove_guild_settings(guild.id, "erlc_settings")
 
 
-async def setup(bot: commands.Bot):
+async def setup(bot):
     await bot.add_cog(EventHandler(bot))
