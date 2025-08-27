@@ -6,6 +6,7 @@ from discord import Interaction, app_commands, ui
 from discord.ext import commands
 
 import config
+from main import Bot
 from utils import checks
 
 # Discord flags -> Emoji
@@ -31,9 +32,8 @@ badge_to_emoji = {
 
 
 class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is command grouping (get information about Discord & Roblox users)"):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: Bot):
         self.bot = bot
-        self.roblox_client = roblox.Client()
 
     @app_commands.command(name="discord", description="Lookup a Discord user")
     @checks.guild_check()
@@ -223,14 +223,13 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
             return await interaction.followup.send("You must provide an ID *or* a username, not both!", ephemeral=True)
         elif not username and not id:
             return await interaction.followup.send("I wasn't able to figure out who you wanted to lookup! Please provide either a user ID or a username.", ephemeral=True)
-        
-        client = self.roblox_client
+    
 
         try:
             if username:
-                user = await client.get_user_by_username(username=username)
+                user = await self.bot.roblox.get_user_by_username(username=username)
             else:
-                user = await client.get_user(int(id))
+                user = await self.bot.roblox.get_user(int(id))
         except ValueError:
             return await interaction.followup.send("Invalid ID format.", ephemeral=True)
         except roblox.UserNotFound:
@@ -251,7 +250,7 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
 **Account Created:** <t:{int(user.created.timestamp())}:F> (<t:{int(user.created.timestamp())}:R>)
 **Banned On Roblox:** {user.is_banned}"""
 
-        thumbnail_provider  = roblox.thumbnails.ThumbnailProvider(shared=client._shared)
+        thumbnail_provider  = roblox.thumbnails.ThumbnailProvider(shared=self.bot.roblox._shared)
         thumbnails = await thumbnail_provider.get_user_avatar_thumbnails(users=[user.id], type=roblox.thumbnails.AvatarThumbnailType.headshot, size="420x420")
 
         if thumbnails[0].image_url:
