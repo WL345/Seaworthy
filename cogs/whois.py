@@ -262,7 +262,6 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
 
         await interaction.followup.send(view=ui.LayoutView().add_item(container))
 
-
     @roblox.error
     @discord.error
     async def on_whois_error(self, interaction: Interaction, error: app_commands.AppCommandError):

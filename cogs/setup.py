@@ -1,12 +1,11 @@
 import re
 
 import discord
-import roblox
 from discord.ext import commands
 
 import config
-from storage import db_assistance
-from utils.api_assistance import get_erlc_data
+from clients.prc_api import RequestError
+from main import Bot
 
 main_embed = discord.Embed(
     title="Seaworthy Setup",
@@ -36,7 +35,7 @@ erlc_embed = discord.Embed(
 erlc_embed.set_footer(text="Make sure to save your settings before changing pages!")
 giveaway_embed = discord.Embed(title="gw", description="smth")
 
-async def update_data(embed: discord.Embed, guild_id: int, interaction: discord.Interaction) -> discord.Embed:
+async def update_data(bot: Bot, embed: discord.Embed, guild_id: int, interaction: discord.Interaction) -> discord.Embed:
     """
     Update a discord.Embed to have the saved data instead of `None` 
     
@@ -49,8 +48,8 @@ async def update_data(embed: discord.Embed, guild_id: int, interaction: discord.
     new_embed = embed
     if embed.title == "ER:LC Integration":
         view = page_to__["erlc"][1]
-        erlc_data = await db_assistance.get_info_DB(guild_id, "erlc_settings")
-        api_data = await db_assistance.get_info_DB(guild_id, "api_keys")
+        erlc_data = await bot.db.get_guild_settings(guild_id, "erlc_settings")
+        api_data = await bot.db.get_guild_settings(guild_id, "api_keys")
         if erlc_data and api_data:
             assert interaction.guild
             staff_role = interaction.guild.get_role(erlc_data["staff_role"])
@@ -87,13 +86,14 @@ class CombinedView(discord.ui.View):
                 self.add_item(item)
 class ERLCConfiguration(discord.ui.View):
     """Config view for the ER:LC settings embed"""
-    def __init__(self):
+    def __init__(self, bot: Bot):
         super().__init__()
         self.api_key: str             | None = None
         self.staff_role: discord.Role | None = None
         self.admin_role: discord.Role | None = None
         self.co_role: discord.Role    | None = None
         self.server_name: str         | None = None
+        self.bot = bot
 
     @discord.ui.select(
         options=[
@@ -178,27 +178,23 @@ class ERLCConfiguration(discord.ui.View):
                 async def on_submit(self, interaction: discord.Interaction):
                     await interaction.response.defer(ephemeral=True, thinking=True)
 
-                    data = await get_erlc_data("", str(self.api_key_value))
+                    data = await self.parent.bot.prc_api.get_server_status(str(self.api_key_value))
                     
-                    if isinstance(data, str):
-                       if data == "Invalid API Key...?":
-                            return await interaction.followup.send("I wasn't able to find a server with that API key. It might be banned, expired, or simply invalid!")
-                       return await interaction.followup.send(data)
-                    elif isinstance(data, discord.Embed):
-                        await interaction.followup.send(embed=data)
-                        return
+                    if isinstance(data, RequestError):
+                        if data.message == "Invalid API Key":
+                            return await interaction.followup.send("I wasn't able to find a server with that API key. It might be banned, expired, or simply invalid!", ephemeral=True)
+                        return await interaction.followup.send(embed=data.unknown_error(), ephemeral=True)
 
-                    assert isinstance(data, dict)
                     self.parent.api_key = str(self.api_key_value)
-                    self.parent.server_name = data["Name"]
-                    user = await roblox.Client().get_user(int(data["OwnerId"]))
+                    self.parent.server_name = data.server_name
+                    owner = await self.parent.bot.roblox.get_user(data.owner_id)
 
                     assert interaction.message
                     new_embed = interaction.message.embeds[0]
                     assert new_embed.description
                     new_embed.description = re.sub(
                         "- In-Game Server:.*",
-                        f"- In-Game Server: **{self.parent.server_name}**, by [{user.name}](https://www.roblox.com/users/{data["OwnerId"]}/profile)",
+                        f"- In-Game Server: **{self.parent.server_name}**, by [{owner.name}](https://www.roblox.com/users/{data.owner_id}/profile)",
                         new_embed.description
                         )
 
@@ -219,22 +215,19 @@ class ERLCConfiguration(discord.ui.View):
                     self.parent = parent
                 @discord.ui.button(label="Confirm", style=discord.ButtonStyle.green)
                 async def unlink_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
-
                     assert interaction.guild
-                    info = await db_assistance.get_info_DB(interaction.guild.id, "erlc_settings")
-                    name = info["server_name"] # type: ignore
-                    await db_assistance.remove_guild_DB(interaction.guild.id, "erlc_settings")
+                    await self.parent.bot.db.remove_guild_settings(interaction.guild.id, "erlc_settings")
 
                     self.parent.api_key = self.parent.staff_role = self.parent.admin_role = self.parent.co_role = self.parent.server_name = None
                     if interaction1.message:
                         await interaction1.message.edit(embed=erlc_embed)
 
                     response = await interaction1.original_response()
-                    await response.edit(content=f"We've successfully unlinked and removed your server - {name} - from our database.", view=None)
+                    await response.edit(content="We've successfully unlinked and removed your server from our database.", view=None)
                     return
             
             assert interaction1.guild
-            info = await db_assistance.get_info_DB(interaction1.guild.id, "erlc_settings")
+            info = await self.bot.db.get_guild_settings(interaction1.guild.id, "erlc_settings")
             if not info:
                 return await interaction1.followup.send("I didn't find anything in my database... It seems like your Discord an In-Game server aren't currently linked!", ephemeral=True)
 
@@ -254,8 +247,8 @@ class ERLCConfiguration(discord.ui.View):
                 api_save_data = {
                     "erlc_api": str(self.api_key)
                 }
-                await db_assistance.update_guild_DB(interaction1.guild.id, "erlc_settings", erlc_save_data)
-                await db_assistance.update_guild_DB(interaction1.guild.id, "api_keys", api_save_data)
+                await self.bot.db.update_guild_settings(interaction1.guild.id, "erlc_settings", erlc_save_data)
+                await self.bot.db.update_guild_settings(interaction1.guild.id, "api_keys", api_save_data)
                 
                 await interaction1.followup.send("Successfully saved!", ephemeral=True)
             else:
@@ -263,8 +256,9 @@ class ERLCConfiguration(discord.ui.View):
 
 class RegisterGuild(discord.ui.View):
     """Only shows when a guild has not been registered in servers.json, making sure they register within our systems"""
-    def __init__(self):
+    def __init__(self, bot: Bot):
         super().__init__()
+        self.bot = bot
 
     @discord.ui.button(label="⎯⎯⎯⎯⎯", style=discord.ButtonStyle.grey, disabled=True, row=0) # Seperator button
     async def nothing_button1(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -274,8 +268,8 @@ class RegisterGuild(discord.ui.View):
     async def register(self, interaction: discord.Interaction, button: discord.ui.Button):
         """Adds the guild ID to servers.json, removes this register view, and enables the nav buttons"""
         assert interaction.guild
-        if db_assistance.add_guild(interaction.guild.id):
-            new_view = PageButtons() # New view w/o register button, & next button enabled
+        if self.bot.servers.add(interaction.guild.id):
+            new_view = PageButtons(self.bot) # New view w/o register button, & next button enabled
             new_view.back.disabled = True
             assert interaction.message
             new_embed = interaction.message.embeds[0]
@@ -290,8 +284,9 @@ class RegisterGuild(discord.ui.View):
         pass
 class PageButtons(discord.ui.View):
     """Navigation buttons"""
-    def __init__(self, current_page="main"):
+    def __init__(self, bot: Bot, current_page="main"):
         super().__init__()
+        self.bot = bot
         self.current_page = current_page
         self.back.disabled = (self.current_page == all_pages[0])   # Disable back       if no more pages afterwards
         self.next.disabled = (self.current_page == all_pages[-1])  #           ^^ & next ^^
@@ -309,11 +304,11 @@ class PageButtons(discord.ui.View):
         prev_embed = page_to__[prev_page_key][0]                    # & get the embed with ^^
 
         assert interaction.guild
-        prev_embed = await update_data(prev_embed, interaction.guild.id, interaction)
+        prev_embed = await update_data(self.bot, prev_embed, interaction.guild.id, interaction)
 
-        view = PageButtons(current_page=all_pages[prev_page_index])
+        view = PageButtons(self.bot, current_page=all_pages[prev_page_index])
 
-        nav_view = PageButtons(current_page=prev_page_key)
+        nav_view = PageButtons(self.bot, current_page=prev_page_key)
         content_view = page_to__[prev_page_key][1] if len(page_to__[prev_page_key]) > 1 else None
         view = CombinedView(nav_view, content_view)
 
@@ -323,6 +318,9 @@ class PageButtons(discord.ui.View):
     async def pages(self, interaction_1: discord.Interaction, button: discord.ui.Button):
         """Instantly skip to a specific page, remove the select message afterwards"""
         class pageMenu(discord.ui.View):
+            def __init__(self, bot):
+                self.bot = bot
+            
             @discord.ui.select(
                 placeholder="Select Menu Page...",
                 options=[
@@ -334,21 +332,21 @@ class PageButtons(discord.ui.View):
             async def select_callback(self, interaction_2: discord.Interaction, select: discord.ui.Select):
                 value = select.values[0]
                 if interaction_1.message and interaction_2.message:
-                    view = PageButtons(value)
+                    view = PageButtons(self.bot, value)
                     
-                    nav_view = PageButtons(current_page=value)
+                    nav_view = PageButtons(self.bot, current_page=value)
                     content_view = page_to__[value][1] if len(page_to__[value]) > 1 else None
                     view = CombinedView(nav_view, content_view)
 
                     assert interaction_1.guild
-                    embed = await update_data(page_to__[value][0], interaction_1.guild.id, interaction_1)
+                    embed = await update_data(self.bot, page_to__[value][0], interaction_1.guild.id, interaction_1)
 
                     await interaction_1.message.edit(embed=embed, view=view)
                     
                     ephemeral_msg = await interaction_1.original_response()
                     await ephemeral_msg.delete()
 
-        view = pageMenu()
+        view = pageMenu(self.bot)
         await interaction_1.response.send_message(view=view, ephemeral=True)
 
     @discord.ui.button(label=">", style=discord.ButtonStyle.blurple, row=2)
@@ -362,9 +360,9 @@ class PageButtons(discord.ui.View):
         next_embed = page_to__[next_page_key][0]                    # & get the embed with ^^
 
         assert interaction.guild
-        next_embed = await update_data(next_embed, interaction.guild.id, interaction)
+        next_embed = await update_data(self.bot, next_embed, interaction.guild.id, interaction)
 
-        nav_view = PageButtons(current_page=next_page_key)
+        nav_view = PageButtons(self.bot, current_page=next_page_key)
         content_view = page_to__[next_page_key][1] if len(page_to__[next_page_key]) > 1 else None
         view = CombinedView(nav_view, content_view)
 
@@ -374,20 +372,26 @@ class PageButtons(discord.ui.View):
 all_pages = ["main", "erlc", "giveaway"]
 page_to__ = {
     "main": [main_embed],
-    "erlc": [erlc_embed, ERLCConfiguration()],
+    "erlc": [erlc_embed, None],
     "giveaway": [giveaway_embed]
 }
+def init_pages(bot: Bot):
+    page_to__["erlc"][1] = ERLCConfiguration(bot)
+
 
 class SetupCog(commands.Cog):
+    def __init__(self, bot: Bot):
+        self.bot = bot
+    
     @discord.app_commands.command(name="setup", description="Setup Seaworthy for your Discord server!")
     @discord.app_commands.checks.has_permissions(manage_guild=True)
     async def setup(self, interaction: discord.Interaction):
-        view = PageButtons()
+        view = PageButtons(self.bot)
 
         assert interaction.guild
         embed = main_embed.copy()
         assert embed.description
-        guilds = db_assistance.load_guilds()
+        guilds = self.bot.servers.load()
         if "you've registered" not in embed.description:
             if interaction.guild.id not in guilds:
                 embed.set_footer(text="Please make sure you've registered your server by clicking the red \"Register\" button below!")
@@ -395,7 +399,7 @@ class SetupCog(commands.Cog):
                 view.next.disabled = True
                 view.pages.disabled = True
 
-                register_guild = RegisterGuild()
+                register_guild = RegisterGuild(self.bot)
                 for item in register_guild.children:
                     view.add_item(item)
 
@@ -411,4 +415,5 @@ class SetupCog(commands.Cog):
             return
 
 async def setup(bot):
-    await bot.add_cog(SetupCog())
+    init_pages(bot)
+    await bot.add_cog(SetupCog(bot))

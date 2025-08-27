@@ -1,11 +1,13 @@
-import discord
-import roblox
 import time
-from discord.ext import commands
+
+import discord
 from discord import ui
+from discord.ext import commands
 
 import config
-from utils import api_assistance, checks
+from clients.prc_api import RequestError
+from main import Bot
+from utils import checks
 
 perm_to_emoji = {
     "Normal": "<:Player:1403838800358015147>",
@@ -15,6 +17,8 @@ perm_to_emoji = {
 }
 
 class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command group for ER:LC functions"):
+    def __init__(self, bot: Bot) -> None:
+        self.bot = bot
     
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         """Runs for every  `/erlc` command run"""
@@ -22,30 +26,74 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
            return await checks.erlc_check(interaction)
         return True
 
+    @discord.app_commands.command(name="info", description="Get general information about the in-game server")
+    async def info(self, interaction: discord.Interaction):
+        """`/erlc` subcommand for fetching general server information"""
+        await interaction.response.defer()
+        assert interaction.guild
+
+        api_key = await self.bot.prc_api.get_api_key(interaction.guild.id)
+        if api_key is None:
+            return await interaction.followup.send(embed=config.unknown_error_message("Unable to access API Key"))
+    
+        server_info = await self.bot.prc_api.get_server_status(api_key)
+        if isinstance(server_info, RequestError):
+            return await interaction.followup.send(embed=server_info.unknown_error())
+
+        queue_info = await self.bot.prc_api.get_queue(api_key)
+        if isinstance(queue_info, RequestError):
+            return await interaction.followup.send(embed=queue_info.unknown_error())
+
+        owner_id = server_info.owner_id
+        owner_user = await self.bot.roblox.get_user(server_info.owner_id)
+        join_key = server_info.join_key
+        if server_info.team_balance_enabled:
+            team_balance = "Team Balance is **enabled**"
+        else:
+            team_balance = "Team Balance is **disabled**"
+
+        co_owners = []
+        for userID in server_info.co_owner_ids:
+            user = await self.bot.roblox.get_user(userID)
+            co_owners.append(f"[{user.name}](https://www.roblox.com/users/{userID}/profile)")
+
+        button = ui.Button(label="Join Server", emoji="<:Link:1403858484935786538>", url=f"https://policeroleplay.community/join/{join_key}")
+
+        embed = discord.Embed(
+            title="In-Game Server Information",
+            description=f"""
+                > - Owned by [{owner_user.name}](https://www.roblox.com/users/{owner_id}/profile){f" (Co-Owners - {co_owners})" if co_owners else ""}
+                > - {server_info.active_players}/{server_info.max_players} Players ({len(queue_info)} in queue)
+                > - Current server name is [**{server_info.server_name}**](https://policeroleplay.community/join/{join_key}), with join code `{join_key}`.
+                > - {team_balance}
+                """,
+            color=config.colors.SEAWORTHY_BLUE
+        )
+        embed.set_author(name=interaction.guild.name, icon_url=interaction.guild.icon.url if interaction.guild.icon else "https://cdn.discordapp.com/emojis/1403859788009574521.webp")
+
+        await interaction.followup.send(embed=embed, view=ui.View().add_item(button))
+
     @discord.app_commands.command(name="players", description="Get a list of all the players currently in-game!")
     async def players(self, interaction: discord.Interaction):
         """`/erlc` subcommand for fetching all players in game"""
         await interaction.response.defer()
         assert interaction.guild
-        api_key: str = await api_assistance.get_api_key(interaction.guild.id)
-        if api_key.startswith("error"):
-            return await interaction.followup.send(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
+        api_key = await self.bot.prc_api.get_api_key(interaction.guild.id)
+        if api_key is None:
+            return await interaction.followup.send(embed=config.unknown_error_message("Unable to access API Key"))
         
-        player_data = await api_assistance.get_erlc_data("players", api_key)
-        if isinstance(player_data, discord.Embed):
-            return await interaction.followup.send(embed=player_data)
-        elif isinstance(player_data, str):
-            return await interaction.followup.send(player_data)
-
-        assert isinstance(player_data, list)
+        player_data = await self.bot.prc_api.get_players(api_key)
+        if isinstance(player_data, RequestError):
+            return await interaction.followup.send(embed=player_data.unknown_error())
 
         description = ""
-        for user in player_data:
-            team = user["Team"]
-            username = user["Player"][:user["Player"].rfind(":")] # Removing everything after : (username:userID)
-            userID = user["Player"][user["Player"].rfind(":") + 1:]   # Removing everything before ^^ 
-            permissions = user["Permission"]
-            callsign = user.get("callsign")
+        for player in player_data:
+            team = player.team
+            username = player.username
+            userID = player.user_id
+            permissions = player.permissions
+            callsign = player.callsign
+            assert permissions 
             description += f"\n{perm_to_emoji[permissions]} [{username}](https://www.roblox.com/users/{userID}/profile){f" (`{callsign}`)" if callsign else ""} ({team})"
         container = ui.Container(accent_color=config.colors.SEAWORTHY_BLUE)
             
@@ -60,96 +108,41 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         
         await interaction.followup.send(view=ui.LayoutView().add_item(container))
         
-    @discord.app_commands.command(name="info", description="Get general information about the in-game server")
-    async def info(self, interaction: discord.Interaction):
-        """`/erlc` subcommand for fetching general server information"""
-        await interaction.response.defer()
-        assert interaction.guild
-        api_key: str = await api_assistance.get_api_key(interaction.guild.id)
-        if api_key.startswith("error"):
-            return await interaction.followup.send(embed=config.unknown_error_message(api_key.removeprefix("error - ")))      
-    
-        server_info = await api_assistance.get_erlc_data("", api_key)
-        if isinstance(server_info, discord.Embed):
-            return await interaction.followup.send(embed=server_info)
-        elif isinstance(server_info, str):
-            return await interaction.followup.send(server_info)
-        queue_info = await api_assistance.get_erlc_data("queue", api_key)
-        if isinstance(queue_info, discord.Embed):
-            return await interaction.followup.send(embed=queue_info)
-        elif isinstance(queue_info, str):
-            return await interaction.followup.send(queue_info)        
-
-        assert isinstance(server_info, dict)
-        owner_id = server_info["OwnerId"]
-        client = roblox.Client()
-        owner_user = await client.get_user(owner_id)
-        join_key = server_info["JoinKey"]
-        if server_info["TeamBalance"]:
-            team_balance = "Team Balance is **enabled**"
-        else:
-            team_balance = "Team Balance is **disabled**"
-
-        co_owners = []
-        for userID in server_info["CoOwnerIds"]:
-            user = await client.get_user(userID)
-            co_owners.append(f"[{user.name}](https://www.roblox.com/users/{userID}/profile)")
-
-        button = ui.Button(label="Join Server", emoji="<:Link:1403858484935786538>", url=f"https://policeroleplay.community/join/{join_key}")
-
-        embed = discord.Embed(
-            title="In-Game Server Information",
-            description=f"""
-                > - Owned by [{owner_user.name}](https://www.roblox.com/users/{owner_id}/profile){f" (Co-Owners - {co_owners})" if co_owners else ""}
-                > - {server_info["CurrentPlayers"]}/{server_info["MaxPlayers"]} Players ({len(queue_info)} in queue)
-                > - Current server name is [**{server_info["Name"]}**](https://policeroleplay.community/join/{join_key}), with join code `{join_key}`.
-                > - {team_balance}
-                """,
-            color=config.colors.SEAWORTHY_BLUE
-        )
-        embed.set_author(name=interaction.guild.name, icon_url=interaction.guild.icon.url if interaction.guild.icon else "https://cdn.discordapp.com/emojis/1403859788009574521.webp")
-
-        await interaction.followup.send(embed=embed, view=ui.View().add_item(button))
-        
     @discord.app_commands.command(name="cmdlogs", description="Get the past 15 commands used in-game!")
     @discord.app_commands.describe(user="Search for commands that a certain user used.", past="How many commands we should show. ⚠️There is a character limit within embeds.⚠️")
     async def command_logs(self, interaction: discord.Interaction, user: str | None = None, past: int = 15):
         """`/erlc` subcommand for getting most recent commands in-game"""
         await interaction.response.defer()
         assert interaction.guild
-        api_key = await api_assistance.get_api_key(interaction.guild.id)
-        if api_key.startswith("error"):
-            await interaction.followup.send(embed=config.unknown_error_message(api_key.removeprefix("error - ")))
-            return  
+        api_key = await self.bot.prc_api.get_api_key(interaction.guild.id)
+        if api_key is None:
+            return await interaction.followup.send(embed=config.unknown_error_message("Unable to access API Key"))   
 
-        logs = await api_assistance.get_erlc_data("commandlogs", api_key)
-        if isinstance(logs, discord.Embed):
-            await interaction.followup.send(embed=logs)
-        elif isinstance(logs, str):
-            await interaction.followup.send(logs)
+        logs = await self.bot.prc_api.get_command_logs(api_key)
+        if isinstance(logs, RequestError):
+            return await interaction.followup.send(embed=logs.unknown_error())
 
-        assert type(logs) is list
-        
-        if past > len(logs):  # to avoid "list index out of range" 
+        if past > len(logs):
             past = len(logs)
         
         description = ""
         total_amt = 0
+        logs.reverse()
         for i in range(past):
-            username = logs[i]["Player"][:logs[i]["Player"].rfind(":")]
+            username = logs[i].username
             if (user and user == username) or not user:  
-                timestamp = logs[i]["Timestamp"]
+                timestamp = logs[i].timestamp
                 if timestamp < (int(time.time()) - 86400):
                     break  # if commands are older than a day, stop
                 
-                userID = logs[i]["Player"][logs[i]["Player"].rfind(":") + 1:]
-                command = logs[i]["Command"]
+                userID = logs[i].user_id
+                command = logs[i].command
                 
                 description += f"> - [{username}](https://www.roblox.com/users/{userID}/profile) used the command `{command}` - <t:{timestamp}:R> (<t:{timestamp}:T>)\n"
                 total_amt += 1
         
         if len(description) > 4000:
-            return await interaction.followup.send(embed=config.known_error_message("Embed character limit reached"))
+            return await interaction.followup.send(embed=config.known_error_message("Embed character limit reached."))
         
         embed = discord.Embed(
             title="In-Game Command Logs",
@@ -174,6 +167,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         if isinstance(error, discord.app_commands.CheckFailure):
             pass
         else:
-            await interaction.followup.send(embed=config.unknown_error_message(f"erlc subcommand\n{error}"), ephemeral=True)
+            await interaction.followup.send(embed=config.unknown_error_message(f"erlc subcommand\n\n{error}"), ephemeral=True)
+
 async def setup(bot):
-    await bot.add_cog(erlcGroup())
+    await bot.add_cog(erlcGroup(bot))

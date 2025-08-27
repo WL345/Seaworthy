@@ -1,6 +1,11 @@
 import discord
-from storage.db_assistance import get_info_DB, load_guilds
+
 import config
+
+def setup_bot(b):
+    global bot
+    bot = b
+
 
 def guild_check():
     """
@@ -12,7 +17,7 @@ def guild_check():
     :return True: If the guild ID is in servers.json / they've registered
     """
     def predicate(interaction):
-        ALLOWED_GUILDS = set(load_guilds())
+        ALLOWED_GUILDS = set(bot.servers.load())
         if interaction.guild_id not in ALLOWED_GUILDS:
             raise GuildNotAllowed
         return True
@@ -61,7 +66,7 @@ async def erlc_check(interaction: discord.Interaction) -> bool:
         await interaction.response.send_message("This command must be used in a guild!", ephemeral=True)
         return False 
 
-    ALLOWED_GUILDS = set(load_guilds())
+    ALLOWED_GUILDS = set(bot.servers.load())
     if interaction.guild_id not in ALLOWED_GUILDS:
         await guild_error_message(interaction)
         return False
@@ -70,7 +75,7 @@ async def erlc_check(interaction: discord.Interaction) -> bool:
     if interaction.command.name == "info":  # Anyone can use the `/erlc info` command
         return True
 
-    row = await get_info_DB(interaction.guild.id, "erlc_settings")
+    row = await bot.db.get_guild_settings(interaction.guild.id, "erlc_settings")
     if not row:
         await interaction.response.send_message(embed=config.module_not_setup("ER:LC"), ephemeral=True)
         return False
