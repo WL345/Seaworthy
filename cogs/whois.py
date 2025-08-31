@@ -48,10 +48,8 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
         
         if user and id:
             return await interaction.response.send_message("You must provide a user ID *or* a user mention, not both!", ephemeral=True)
-    
         elif not user and not id:
             user = interaction.user
-
         elif id: 
             try:
                 user_id = int(id)
@@ -72,7 +70,7 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
         view_imgaes_button.callback = view_images
         
         userFlags = [
-            badge_to_emoji[flag.name] + " " + flag.name.replace("_", " ").title()  #   Adding spaces, capitilizing, & adding emojis
+            badge_to_emoji[flag.name] + " " + flag.name.replace("_", " ").title()
                     for flag in user.public_flags.all()]
         
         discriminator = f"#{user.discriminator}" if user.bot else ""
@@ -112,6 +110,8 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
         if user.avatar_decoration:
             images += f"\n[Avatar Decoration]({user.avatar_decoration.url})"
             media_gallery.add_item(media=user.avatar_decoration.url)            
+
+        pm = user.primary_guild
 
         member = interaction.guild.get_member(user.id) if interaction.guild else None
         if member:
@@ -175,6 +175,11 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
 """))
             container.add_item(ui.Separator(spacing=discord.SeparatorSpacing.large))
             container.add_item(ui.TextDisplay("### Profile Information"))
+            if pm.tag and pm.badge:
+                container.add_item(ui.Separator(visible=False))
+                container.add_item(ui.TextDisplay(f"\n**Profile Tag -** `{pm.tag}`"))
+                media_gallery.add_item(media=pm.badge.url)  # So it's the last item of the gallery
+                images += f"\n[Tag Badge]({pm.badge.url})"
             if activities:
                 container.add_item(ui.Separator(visible=False))
                 container.add_item(ui.TextDisplay(f"\n**Activities** -\n{activities}"))
@@ -200,6 +205,11 @@ class WhoisCog(commands.GroupCog, group_name="whois", group_description="Who-is 
 """))
             container.add_item(ui.Separator(spacing=discord.SeparatorSpacing.large))
             container.add_item(ui.TextDisplay("### Profile Information"))
+            if pm.tag and pm.badge:
+                container.add_item(ui.Separator(visible=False))
+                container.add_item(ui.TextDisplay(f"\n**Profile Tag -** `{pm.tag}`"))
+                media_gallery.add_item(media=pm.badge.url)  # So it's the last item of the gallery
+                images += f"\n[Tag Badge]({pm.badge.url})"
             if badges:
                 container.add_item(ui.Separator(visible=False))
                 container.add_item(ui.TextDisplay(f"\n**Badges** -\n{badges}")) if badges else None
