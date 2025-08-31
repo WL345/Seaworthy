@@ -127,7 +127,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         logs.reverse()
         for i in range(past):
             username = logs[i].username
-            if (user and user == username) or not user:  
+            if (user and user.lower() == username.lower()) or not user:  
                 timestamp = logs[i].timestamp
                 if timestamp < (int(time.time()) - 86400):
                     break  # if commands are older than a day, stop
@@ -164,7 +164,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         if isinstance(error, discord.app_commands.CheckFailure):
             pass
         else:
-            await interaction.channel.send(embed=config.unknown_error_message(f"erlc subcommand\n\n{error}"))
+            await interaction.response.send_message(embed=config.unknown_error_message(f"erlc subcommand\n\n{error}"), ephemeral=True)
 
 async def setup(bot):
     await bot.add_cog(erlcGroup(bot))
