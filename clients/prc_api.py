@@ -93,22 +93,19 @@ class ModCall:
     mod_id: typing.Optional[str]
 
 
-class Cache:
+class PRCCache:
     def __init__(self): 
-        self.players_cache = \
-        self.vehicles_cache = \
-        self.joinlogs_cache = \
-        self.queue_cache = \
-        self.commandlogs_cache = \
-        self.killlogs_cache = \
-            TTLCache(maxsize=100, ttl=15) 
+        self.players_cache = TTLCache(maxsize=100, ttl=15)
+        self.vehicles_cache = TTLCache(maxsize=100, ttl=15)
+        self.joinlogs_cache = TTLCache(maxsize=100, ttl=15)
+        self.queue_cache = TTLCache(maxsize=100, ttl=15)
+        self.commandlogs_cache = TTLCache(maxsize=100, ttl=15)
+        self.killlogs_cache = TTLCache(maxsize=100, ttl=15)
 
-        self.staff_cache = \
-        self.bans_cache = \
-            TTLCache(maxsize=100, ttl=30) 
-        
-        
-        self.modcalls_cache = TTLCache(maxsize=100, ttl=10) 
+        self.staff_cache = TTLCache(maxsize=100, ttl=30)
+        self.bans_cache = TTLCache(maxsize=100, ttl=30)
+
+        self.modcalls_cache = TTLCache(maxsize=100, ttl=10)
         self.server_cache = TTLCache(maxsize=100, ttl=20)
 
 
@@ -130,9 +127,6 @@ class Cache:
             if item.endswith("cache"):
                 cache: TTLCache = getattr(self, f"{item}_cache")
                 cache.clear()
-
-prc_cache = Cache()
-
 
 class PRCClient:
     def __init__(self, bot, base_url):
@@ -162,7 +156,7 @@ class PRCClient:
         or the API response. Check [here](https://apidocs.policeroleplay.community/for-developers/api-reference) for each response type
         """
 
-        cache = prc_cache.get_cache(endpoint if endpoint else "server")
+        cache = self.bot.prc_cache.get_cache(endpoint if endpoint else "server")
         if api_key in cache:
             return 200, cache[api_key]
 

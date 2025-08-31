@@ -7,7 +7,7 @@ from discord.ext import commands
 from dotenv import load_dotenv
 
 from clients.db_assistance import Database
-from clients.prc_api import PRCClient
+from clients.prc_api import PRCClient, PRCCache
 from clients.server_assistance import Servers
 
 load_dotenv()
@@ -24,6 +24,7 @@ class Bot(commands.Bot):
     
     async def setup_hook(self) -> None:
         self.prc_api = PRCClient(bot=self, base_url="https://api.policeroleplay.community/v1/server")
+        self.prc_cache = PRCCache()
         self.db = Database()
         self.servers = Servers()
         self.roblox = roblox.Client()

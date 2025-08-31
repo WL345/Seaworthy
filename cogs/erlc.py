@@ -29,20 +29,19 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
     @discord.app_commands.command(name="info", description="Get general information about the in-game server")
     async def info(self, interaction: discord.Interaction):
         """`/erlc` subcommand for fetching general server information"""
-        await interaction.response.defer()
         assert interaction.guild
 
         api_key = await self.bot.prc_api.get_api_key(interaction.guild.id)
         if api_key is None:
-            return await interaction.followup.send(embed=config.unknown_error_message("Unable to access API Key"))
+            return await interaction.response.send_message(embed=config.unknown_error_message("Unable to access API Key"), ephemeral=True)
     
         server_info = await self.bot.prc_api.get_server_status(api_key)
         if isinstance(server_info, RequestError):
-            return await interaction.followup.send(embed=server_info.unknown_error())
+            return await interaction.response.send_message(embed=server_info.unknown_error(), ephemeral=True)
 
         queue_info = await self.bot.prc_api.get_queue(api_key)
         if isinstance(queue_info, RequestError):
-            return await interaction.followup.send(embed=queue_info.unknown_error())
+            return await interaction.response.send_message(embed=queue_info.unknown_error(), ephemeral=True)
 
         owner_id = server_info.owner_id
         owner_user = await self.bot.roblox.get_user(server_info.owner_id)
@@ -71,20 +70,19 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         )
         embed.set_author(name=interaction.guild.name, icon_url=interaction.guild.icon.url if interaction.guild.icon else "https://cdn.discordapp.com/emojis/1403859788009574521.webp")
 
-        await interaction.followup.send(embed=embed, view=ui.View().add_item(button))
+        await interaction.response.send_message(embed=embed, view=ui.View().add_item(button))
 
     @discord.app_commands.command(name="players", description="Get a list of all the players currently in-game!")
     async def players(self, interaction: discord.Interaction):
         """`/erlc` subcommand for fetching all players in game"""
-        await interaction.response.defer()
         assert interaction.guild
         api_key = await self.bot.prc_api.get_api_key(interaction.guild.id)
         if api_key is None:
-            return await interaction.followup.send(embed=config.unknown_error_message("Unable to access API Key"))
+            return await interaction.response.send_message(embed=config.unknown_error_message("Unable to access API Key"), ephemeral=True)
         
         player_data = await self.bot.prc_api.get_players(api_key)
         if isinstance(player_data, RequestError):
-            return await interaction.followup.send(embed=player_data.unknown_error())
+            return await interaction.response.send_message(embed=player_data.unknown_error(), ephemeral=True)
 
         description = ""
         for player in player_data:
@@ -99,28 +97,27 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
             
         if not description:
             container.add_item(ui.TextDisplay("There are currently no players in-game."))
-            return await interaction.followup.send(view=ui.LayoutView().add_item(container))
+            return await interaction.response.send_message(view=ui.LayoutView().add_item(container))
         
         container.add_item(ui.TextDisplay(f"### {len(player_data)} {"Players" if len(player_data) != 1 else "Player"} Found In-Game"))
         container.add_item(ui.Separator())
         
         container.add_item(ui.TextDisplay(description))
         
-        await interaction.followup.send(view=ui.LayoutView().add_item(container))
+        await interaction.response.send_message(view=ui.LayoutView().add_item(container))
         
     @discord.app_commands.command(name="cmdlogs", description="Get the past 15 commands used in-game!")
     @discord.app_commands.describe(user="Search for commands that a certain user used.", past="How many commands we should show. ⚠️There is a character limit within embeds.⚠️")
     async def command_logs(self, interaction: discord.Interaction, user: str | None = None, past: int = 15):
         """`/erlc` subcommand for getting most recent commands in-game"""
-        await interaction.response.defer()
         assert interaction.guild
         api_key = await self.bot.prc_api.get_api_key(interaction.guild.id)
         if api_key is None:
-            return await interaction.followup.send(embed=config.unknown_error_message("Unable to access API Key"))   
+            return await interaction.response.send_message(embed=config.unknown_error_message("Unable to access API Key"), ephemeral=True)   
 
         logs = await self.bot.prc_api.get_command_logs(api_key)
         if isinstance(logs, RequestError):
-            return await interaction.followup.send(embed=logs.unknown_error())
+            return await interaction.response.send_message(embed=logs.unknown_error())
 
         if past > len(logs):
             past = len(logs)
@@ -142,7 +139,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
                 total_amt += 1
         
         if len(description) > 4000:
-            return await interaction.followup.send(embed=config.known_error_message("Embed character limit reached."))
+            return await interaction.response.send_message(embed=config.known_error_message("Embed character limit reached."), ephemeral=True)
         
         embed = discord.Embed(
             title="In-Game Command Logs",
@@ -157,7 +154,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         
         embed.set_footer(text=footer)
 
-        await interaction.followup.send(embed=embed)
+        await interaction.response.send_message(embed=embed, ephemeral=(total_amt>20))
             
         
     @players.error
@@ -167,7 +164,7 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         if isinstance(error, discord.app_commands.CheckFailure):
             pass
         else:
-            await interaction.followup.send(embed=config.unknown_error_message(f"erlc subcommand\n\n{error}"), ephemeral=True)
+            await interaction.channel.send(embed=config.unknown_error_message(f"erlc subcommand\n\n{error}"))
 
 async def setup(bot):
     await bot.add_cog(erlcGroup(bot))
