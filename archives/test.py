@@ -7,17 +7,21 @@ class testCog(commands.Cog):
         self.bot: commands.Bot = bot
 
     @discord.app_commands.command(name="test", description="Do something")
-    async def test(self, interaction: discord.Interaction, member: discord.Member):
-        await interaction.response.defer(ephemeral=False)
-
-        cached_member = interaction.guild.get_member(member.id) if interaction.guild else ""
+    async def test(self, interaction: discord.Interaction, id: str):
+        user = await self.bot.fetch_user(int(id))
         
-        if cached_member and cached_member.activities:
-            for activity in cached_member.activities:
-                print(activity.type, activity.name)
-
-        await interaction.delete_original_response()
-
+        if user:
+            print(user)
+            tag_guild = user.primary_guild
+            
+            if tag_guild.id:
+                print(tag_guild)
+                try:
+                    guild = await self.bot.fetch_guild_preview(tag_guild.id)
+                    print(guild)
+                except Exception as e:
+                    print(e)
+        print(guild)
 
 async def setup(bot):
     await bot.add_cog(testCog(bot))

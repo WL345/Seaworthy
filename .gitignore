@@ -3,3 +3,5 @@
 # Storage
 *.db
 *.json
+
+*.pyc
