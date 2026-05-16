@@ -153,7 +153,7 @@ class PRCClient:
         :param `str` api_key: The API key to use
         
         :return `tuple[int, Any]`: The status code (int) alongside a `dict` of the erorr message (if status != 200),
-        or the API response. Check [here](https://apidocs.policeroleplay.community/for-developers/api-reference) for each response type
+        or the API response. Check [here](https://apidocs.policeroleplay.community/for-developers/api-reference) for each response type.
         """
 
         cache = self.bot.prc_cache.get_cache(endpoint if endpoint else "server")

@@ -15,8 +15,80 @@ perm_to_emoji = {
     "Server Administrator": "<:Administrator:1403840940375806004>",
     "Server Owner": "<:Owner:1403840974429622292>"
 }
+vehicles_to_emoji = {
+    "Regular": "<:Regular:1411862295650369609>",
+    "Classic": "<:Classic:1411861141545812078>", 
+    "Prestige": "<:Prestige:1411859614718492692>",
+    "Electric": "<:Electric:1411862628208476321>"
+}
+vehicle_types = {
+    "4-Wheeler": "Regular",
+    "Averon Bremen VS Garde 2023": "Regular",
+    "Bullhorn BH15": "Regular",
+    "Bullhorn Determinator 2009": "Regular",
+    "Bullhorn Determinator 2008": "Regular",
+    "Bullhorn Determinator SFP Fury": "Regular",
+    "Bullhorn Prancer 2022": "Regular",
+    "Bullhorn Prancer 2011": "Regular",
+    "Bullhorn Prancer Widebody 2015": "Regular",
+    "Bullhorn Prancer Widebody 2020": "Regular",
+    "Bullhorn Pueblo": "Regular",
+    "C18 Camper Trailer 2018": "Regular",
+    "Canyon Descender": "Regular",
+    "Chevlon Amigo S": "Regular",
+    "Chevlon Amigo S 2011": "Regular",
+    "Chevlon Camion 2016": "Regular",
+    "Chevlon Camion 2002": "Regular",
+    "Chevlon Camion 2008": "Regular",
+    "Chevlon Camion 2018": "Regular",
+    "Chevlon Captain 2021": "Regular",
+    "Chevlon Captain 1992": "Regular",
+    "Chevlon Captain Antelope SS 2009": "Regular",
+    "Chevlon Captain Antelope SS 1994": "Regular",
+    "Chevlon Captain LTZ": "Regular",
+    "Chevlon Commuter Van 1994": "Regular",
+    "Chevlon Commuter Van 2006": "Regular",
+    "Chevlon Landslide 2007": "Regular",
+    "Chevlon Platoro": "Regular",
+    "Chevlon Revver 2005": "Regular",
+    "Chevlon Revver 2019": "Regular",
+    "Chryslus Champion 2005": "Regular",
+    "Elysion Slick": "Regular",
+    "Falcon Advance 450 2014": "Regular",
+    "Falcon Advance 450 2020": "Regular",
+    "Falcon Rampage Beast": "Regular",
+    "Falcon Scavenger 2021": "Regular",
+    "Falcon Scavenger 2016": "Regular",
+    "Falcon Stallion 350": "Regular",
+    "Falcon Traveller 2015": "Regular",
+    "Falcon Traveller 2003": "Regular",
+    "Lawn Mower": "Regular",
+    "Leland LTS 2010": "Regular",
+    "Leland Birchwood Hearse 1995": "Regular",
+    "Navara Boundary 2022": "Regular",
+    "Navara Horizon": "Regular",
+    "Navara Imperium 2013": "Regular",
+    "Navara Imperium 2020": "Regular",
+    "Overland Apache 1995": "Regular",
+    "Overland Apache 2011": "Regular",
+    "Overland Apache SFP": "Regular",
+    "Overland Buckaroo 2020": "Regular",
+    "Overland Buckaroo 2018": "Regular",
+    "Pea Car": "Regular",
+    "Stuttgart Landschaft 2025": "Regular",
+    "Stuttgart Landschaft 2022": "Regular",
+    "Vellfire Everest VRD Max": "Regular",
+    "Vellfire Evertt Extended Cab 2023": "Regular",
+    "Vellfire Evertt Extended Cab 1995": "Regular",
+    "Vellfire Pioneer": "Regular",
+    "Vellfire Prairie 2019": "Regular",
+    "Vellfire Prairie 2022": "Regular",
+    "Vellfire Prima 2009": "Regular",
+    "Vellfire Riptide 2020": "Regular"
+}
 
-class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command group for ER:LC functions"):
+
+class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command group for ER:LC commands"):
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
     
@@ -105,7 +177,27 @@ class erlcGroup(commands.GroupCog, group_name="erlc", group_description="Command
         container.add_item(ui.TextDisplay(description))
         
         await interaction.response.send_message(view=ui.LayoutView().add_item(container))
+    
+    @discord.app_commands.command(name="vehicles", description="Get a list of all vehicles currnetly spawned in-game")
+    async def vehicles(self, interaction: discord.Interaction):
+        assert interaction.guild
+        api_key = await self.bot.prc_api.get_api_key(interaction.guild.id)
+        if api_key is None:
+            return await interaction.response.send_message(embed=config.unknown_error_message("Unable to access API Key"), ephemeral=True)
         
+        vehicle_data = await self.bot.prc_api.get_vehicles(api_key)
+        if isinstance(vehicle_data, RequestError):
+            return await interaction.response.send_message(embed=vehicle_data.unknown_error(), ephemeral=True)
+        player_data = await self.bot.prc_api.get_players(api_key)
+        if isinstance(player_data, RequestError):
+            return await interaction.response.send_message(embed=player_data.unknown_error(), ephemeral=True)
+    
+        description = ""
+        for vehicle in vehicle_data:
+            
+        
+    
+    
     @discord.app_commands.command(name="cmdlogs", description="Get the past 15 commands used in-game!")
     @discord.app_commands.describe(user="Search for commands that a certain user used.", past="How many commands we should show. ⚠️There is a character limit within embeds.⚠️")
     async def command_logs(self, interaction: discord.Interaction, user: str | None = None, past: int = 15):

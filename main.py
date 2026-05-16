@@ -11,7 +11,7 @@ from clients.prc_api import PRCClient, PRCCache
 from clients.server_assistance import Servers
 
 load_dotenv()
-TOKEN = os.getenv("MAIN_TOKEN")
+TOKEN = os.getenv("DEV_TOKEN")
 
 intents = discord.Intents()
 intents.guilds = True
@@ -34,8 +34,11 @@ bot.owner_ids = [995686080030445578]  # If you see this, you can go ahead and ad
 bot.owner_id = 995686080030445578
 
 async def load_extensions():
-    await bot.load_extension("cogs.__init__")
-    await bot.load_extension("seaworthy_cmds.__init__")
+    # await bot.load_extension("cogs.__init__")
+    # await bot.load_extension("seaworthy_cmds.__init__")
+    await bot.load_extension("seaworthy_cmds.management")
+    await bot.load_extension("cogs.events")
+    await bot.load_extension("cogs.erlc")
     
     from utils import checks
     checks.setup_bot(bot)
@@ -46,6 +49,7 @@ async def main():
 
     async with bot:
         await bot.start(str(TOKEN))
-        
+        await bot.change_presence(status=discord.Status.idle)
+
 if __name__ == "__main__":
     asyncio.run(main())
