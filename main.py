@@ -30,8 +30,8 @@ class Bot(commands.Bot):
         self.roblox = roblox.Client()
 
 bot = Bot(command_prefix="--", intents=intents)
-bot.owner_ids = [995686080030445578]  # If you see this, you can go ahead and add yourself 😉
-bot.owner_id = 995686080030445578
+bot.owner_ids = []
+bot.owner_id = 0
 
 async def load_extensions():
     # await bot.load_extension("cogs.__init__")
